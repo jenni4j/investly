@@ -1,8 +1,11 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { StickyNote, Trash2 } from "lucide-react";
+import { Bell, StickyNote, Trash2 } from "lucide-react";
+import type { AlertsApi } from "../hooks/useAlerts";
 import type { WatchlistEntry } from "../hooks/useWatchlist";
 import { formatDate, formatPrice } from "../lib/utils";
+import AlertForm from "./AlertForm";
+import AlertList from "./AlertList";
 import NoteEditor from "./NoteEditor";
 import PriceChange from "./PriceChange";
 import Sparkline from "./Sparkline";
@@ -10,13 +13,15 @@ import TickerTag from "./TickerTag";
 
 interface StockRowProps {
   entry: WatchlistEntry;
+  alerts: AlertsApi;
   onRemove: () => Promise<void>;
   onSaveNote: (text: string) => Promise<void>;
 }
 
 /** One stock: a table row, a second line of details on small screens, and an optional panel underneath. */
-export default function StockRow({ entry, onRemove, onSaveNote }: StockRowProps) {
-  const [panel, setPanel] = useState<"note" | null>(null);
+export default function StockRow({ entry, alerts, onRemove, onSaveNote }: StockRowProps) {
+  const [panel, setPanel] = useState<"alerts" | "note" | null>(null);
+  const [addingAlert, setAddingAlert] = useState(false);
   const [removing, setRemoving] = useState(false);
   const [error, setError] = useState("");
 
@@ -27,8 +32,24 @@ export default function StockRow({ entry, onRemove, onSaveNote }: StockRowProps)
   // Without live data we do not know the currency, so show nothing rather than guess.
   const entryPrice = quote?.lastPrice && entry.price_at_entry > 0 ? formatPrice(entry.price_at_entry, quote.currency) : "—";
 
+  const stockAlerts = alerts.alerts.filter((alert) => alert.watchlistId === entry.id);
+  const alertCount = stockAlerts.length === 1 ? "1 alert" : `${stockAlerts.length} alerts`;
+
+  const toggle = (next: "alerts" | "note") => {
+    setPanel(panel === next ? null : next);
+    setAddingAlert(false);
+  };
+
+  const closeAlertForm = () => {
+    setAddingAlert(false);
+    if (!stockAlerts.length) setPanel(null);
+  };
+
   const remove = async () => {
-    if (!confirm(`Remove ${name} from your watchlist?`)) return;
+    const alsoDeletes = stockAlerts.length
+      ? ` This also deletes its ${stockAlerts.length === 1 ? "email alert" : `${stockAlerts.length} email alerts`}.`
+      : "";
+    if (!confirm(`Remove ${name} from your watchlist?${alsoDeletes}`)) return;
     setRemoving(true);
     setError("");
     try {
@@ -41,11 +62,21 @@ export default function StockRow({ entry, onRemove, onSaveNote }: StockRowProps)
   };
 
   const actions = (
-    <div className="flex items-center gap-1 lg:justify-end">
+    <div className="flex items-center lg:justify-end">
+      <button
+        className={stockAlerts.length ? "btn border border-accent bg-accent px-4 text-white hover:bg-blue-900" : "btn border border-muted/40 bg-white px-4 hover:bg-accent-soft"}
+        onClick={() => toggle("alerts")}
+        disabled={alerts.status !== "ready"}
+        aria-expanded={panel === "alerts"}
+        aria-label={stockAlerts.length ? `${alertCount} for ${name}` : `Email me when… for ${name}`}
+      >
+        <Bell className="h-5 w-5" aria-hidden="true" />
+        {stockAlerts.length ? alertCount : "Email me when…"}
+      </button>
       <div className="group/note relative">
         <button
           className="btn-icon"
-          onClick={() => setPanel(panel === "note" ? null : "note")}
+          onClick={() => toggle("note")}
           aria-expanded={panel === "note"}
           aria-label={`${entry.notes ? "Edit" : "Add"} note for ${name}`}
           aria-description={entry.notes ?? undefined}
@@ -78,7 +109,7 @@ export default function StockRow({ entry, onRemove, onSaveNote }: StockRowProps)
         <td className={`${shade} px-2 py-3 sm:px-3`}>
           <Link {...chart} className="font-medium hover:text-accent">{name}</Link>
         </td>
-        <td className={`${shade} hidden px-3 py-3 lg:table-cell`}><Sparkline values={quote?.recentCloses ?? []} /></td>
+        <td className={`${shade} hidden px-3 py-3 xl:table-cell`}><Sparkline values={quote?.recentCloses ?? []} /></td>
         <td className={`${shade} py-3 pr-2 text-right sm:pr-3 tabular-nums`}>
           <span className="font-semibold">{formatPrice(quote?.lastPrice, quote?.currency)}</span>
           <div className="lg:hidden"><PriceChange percent={todayPercent} /></div>
@@ -105,6 +136,25 @@ export default function StockRow({ entry, onRemove, onSaveNote }: StockRowProps)
         <tr>
           <td colSpan={8} className="p-3 sm:px-5">
             {error && <p role="alert" className="mb-2 text-down">{error}</p>}
+            {panel === "alerts" && (
+              <div className="space-y-5 rounded-lg bg-wash p-5">
+                <AlertList alerts={stockAlerts} stockName={name} onReactivate={alerts.reactivate} onDelete={alerts.remove} />
+                {addingAlert || !stockAlerts.length ? (
+                  <AlertForm
+                    watchlistId={entry.id}
+                    stockName={name}
+                    email={alerts.email}
+                    onCreate={async (text, rule) => {
+                      await alerts.create(entry.id, text, rule);
+                      setAddingAlert(false);
+                    }}
+                    onClose={closeAlertForm}
+                  />
+                ) : (
+                  <button className="btn-primary" onClick={() => setAddingAlert(true)}>Add another alert</button>
+                )}
+              </div>
+            )}
             {panel === "note" && (
               <div className="rounded-lg bg-wash p-5">
                 <NoteEditor id={`note-${entry.id}`} initial={entry.notes ?? ""} onSave={onSaveNote} onClose={() => setPanel(null)} />

@@ -51,3 +51,8 @@ export function formatDate(isoDate: string): string {
     year: "numeric",
   });
 }
+
+/** A timestamp in the reader's own time zone: "Dec 24, 5:12 PM". */
+export function formatDateTime(timestamp: string): string {
+  return new Date(timestamp).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+}

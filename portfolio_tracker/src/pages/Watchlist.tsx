@@ -2,7 +2,9 @@ import { useState } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import StockSearch from "../components/StockSearch";
 import StockRow from "../components/StockRow";
+import { useAlerts } from "../hooks/useAlerts";
 import { useWatchlist, type WatchlistEntry } from "../hooks/useWatchlist";
+import { formatDateTime } from "../lib/utils";
 
 type SortKey = "ticker" | "name" | "price" | "today" | "added" | "change";
 interface Sort { key: SortKey; descending: boolean }
@@ -43,6 +45,7 @@ function SortHeader({ label, column, sort, onSort, className = "", left = false 
 
 export default function Watchlist() {
   const { entries, status, pricesFailed, retry, add, remove, saveNote } = useWatchlist();
+  const alerts = useAlerts();
   const [sort, setSort] = useState<Sort>({ key: "change", descending: true });
   const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
 
@@ -92,6 +95,13 @@ export default function Watchlist() {
         </div>
       )}
 
+      {status === "ready" && entries.length > 0 && alerts.status === "error" && (
+        <div role="alert" className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-lg border border-amber-300 bg-amber-50 px-6 py-4">
+          <p>We can't show your email alerts right now.</p>
+          <button onClick={alerts.retry} className="btn-primary">Try again</button>
+        </div>
+      )}
+
       {status === "ready" && entries.length === 0 && (
         <div className="card px-6 py-16 text-center">
           <p className="text-xl font-semibold">Your watchlist is empty</p>
@@ -106,7 +116,7 @@ export default function Watchlist() {
             <tr>
               <SortHeader {...header} label="Ticker" column="ticker" left className="pl-2 sm:pl-5" />
               <SortHeader {...header} label="Company" column="name" left className="pl-2 sm:pl-3" />
-              <th scope="col" className="hidden px-3 py-1.5 text-left font-medium whitespace-nowrap lg:table-cell">Last 30 days</th>
+              <th scope="col" className="hidden px-3 py-1.5 text-left font-medium whitespace-nowrap xl:table-cell">Last 30 days</th>
               <SortHeader {...header} label="Price" column="price" className="pr-2 sm:pr-3" />
               <SortHeader {...header} label="Today" column="today" className="hidden px-3 lg:table-cell" />
               <SortHeader {...header} label="Added at" column="added" className="hidden px-3 xl:table-cell" />
@@ -118,12 +128,20 @@ export default function Watchlist() {
             <StockRow
               key={entry.id}
               entry={entry}
+              alerts={alerts}
               onRemove={() => remove(entry.id)}
               onSaveNote={(text) => saveNote(entry.id, text)}
             />
           ))}
         </table>
         </div>
+      )}
+
+      {status === "ready" && alerts.alerts.length > 0 && (
+        <p className="mt-6 px-2 text-muted">
+          Alerts go to <strong className="font-semibold text-ink">{alerts.email}</strong>. We check prices each weekday after the market closes.
+          {alerts.lastCheckedAt && <> Last checked {formatDateTime(alerts.lastCheckedAt)}.</>}
+        </p>
       )}
     </main>
   );
