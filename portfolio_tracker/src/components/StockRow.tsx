@@ -64,7 +64,7 @@ export default function StockRow({ entry, alerts, onRemove, onSaveNote }: StockR
   const actions = (
     <div className="flex items-center lg:justify-end">
       <button
-        className={stockAlerts.length ? "btn border border-accent bg-accent px-4 text-white hover:bg-bar" : "btn border border-muted/40 bg-white px-4 hover:bg-accent-soft"}
+        className={stockAlerts.length ? "btn border border-accent bg-accent px-4 text-white hover:bg-blue-900" : "btn border border-muted/40 bg-white px-4 hover:bg-accent-soft"}
         onClick={() => toggle("alerts")}
         disabled={alerts.status !== "ready"}
         aria-expanded={panel === "alerts"}
@@ -104,10 +104,10 @@ export default function StockRow({ entry, alerts, onRemove, onSaveNote }: StockR
     <tbody aria-label={name} className="group border-t border-line">
       <tr>
         <td className={`${shade} py-3 pl-2 sm:pl-5`}>
-          <Link {...chart} className="inline-block hover:opacity-80"><TickerTag ticker={entry.ticker} /></Link>
+          <Link {...chart} className="inline-block hover:text-accent"><TickerTag ticker={entry.ticker} /></Link>
         </td>
         <td className={`${shade} px-2 py-3 sm:px-3`}>
-          <Link {...chart} className="font-medium hover:underline hover:underline-offset-4">{name}</Link>
+          <Link {...chart} className="font-medium hover:text-accent">{name}</Link>
         </td>
         <td className={`${shade} hidden px-3 py-3 xl:table-cell`}><Sparkline values={quote?.recentCloses ?? []} /></td>
         <td className={`${shade} py-3 pr-2 text-right sm:pr-3 tabular-nums`}>
