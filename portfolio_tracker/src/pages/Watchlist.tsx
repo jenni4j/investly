@@ -110,9 +110,9 @@ export default function Watchlist() {
       )}
 
       {status === "ready" && entries.length > 0 && (
-        <div className="card pb-1.5">
+        <div className="card pb-1.5 [&_th:first-child]:rounded-tl-lg [&_th:last-child]:rounded-tr-lg">
         <table className="w-full">
-          <thead className="text-muted">
+          <thead className="bg-head text-muted">
             <tr>
               <SortHeader {...header} label="Ticker" column="ticker" left className="pl-2 sm:pl-5" />
               <SortHeader {...header} label="Company" column="name" left className="pl-2 sm:pl-3" />
