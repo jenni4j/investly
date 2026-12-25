@@ -6,6 +6,7 @@ import StockSearch from "./StockSearch";
 import { supabase } from "../lib/supabaseClient";
 import EditStockModal from "./EditStockModal";
 import MomentumBadge from "./MomentumBadge";
+import { formatPercent, formatPrice } from "../lib/utils";
 
 interface PortfolioTableProps {
   portfolio: {
@@ -32,9 +33,14 @@ export default function PortfolioTable({ portfolio, refresh, onDelete }: Portfol
   const [sortField, setSortField] = useState<"returnPct" | "pnl">("returnPct");
   const [sortDesc, setSortDesc] = useState(true);
 
-  const sortedStocks = [...stocks].sort((a, b) =>
-    sortDesc ? b[sortField] - a[sortField] : a[sortField] - b[sortField]
-  );
+  const sortedStocks = [...stocks].sort((a, b) => {
+    const left = a[sortField];
+    const right = b[sortField];
+    if (left === null || right === null) return Number(left === null) - Number(right === null);
+    return sortDesc ? right - left : left - right;
+  });
+  const gainColor = (n: number | null) =>
+    n === null ? "text-gray-400" : n >= 0 ? "text-green-600" : "text-red-600";
 
   const handleSort = (field: "returnPct" | "pnl") => {
     if (sortField === field) setSortDesc(!sortDesc);
@@ -100,8 +106,6 @@ export default function PortfolioTable({ portfolio, refresh, onDelete }: Portfol
     setAdding(false);
     refresh();
   };
-
-  const fmt = (n: number) => n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
   return (
     <div className="w-full mx-auto mt-8 rounded-xl border border-gray-200 shadow-sm">
@@ -217,17 +221,17 @@ export default function PortfolioTable({ portfolio, refresh, onDelete }: Portfol
                 {s.industry || s.description || "Unknown"}
               </td>
 
-              <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap text-gray-700">${fmt(s.lastPrice)}</td>
-              <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap text-gray-500">${fmt(s.initialPrice)}</td>
+              <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap text-gray-700">{formatPrice(s.lastPrice, s.currency)}</td>
+              <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap text-gray-500">{formatPrice(s.initialPrice, s.currency)}</td>
               <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap text-gray-700">{s.shares}</td>
-              <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap text-gray-700">${fmt(s.value)}</td>
+              <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap text-gray-700">{formatPrice(s.value, s.currency)}</td>
 
-              <td className={`px-4 py-3 text-right tabular-nums whitespace-nowrap ${s.pnl >= 0 ? "text-green-600" : "text-red-600"}`}>
-                {s.pnl >= 0 ? "+" : ""}${fmt(s.pnl)}
+              <td className={`px-4 py-3 text-right tabular-nums whitespace-nowrap ${gainColor(s.pnl)}`}>
+                {s.pnl !== null && s.pnl >= 0 ? "+" : ""}{formatPrice(s.pnl, s.currency)}
               </td>
 
-              <td className={`px-4 py-3 text-right tabular-nums whitespace-nowrap ${s.returnPct >= 0 ? "text-green-600" : "text-red-600"}`}>
-                {s.returnPct >= 0 ? "+" : ""}{s.returnPct.toFixed(2)}%
+              <td className={`px-4 py-3 text-right tabular-nums whitespace-nowrap ${gainColor(s.returnPct)}`}>
+                {formatPercent(s.returnPct)}
               </td>
 
               <td className="px-4 py-3">

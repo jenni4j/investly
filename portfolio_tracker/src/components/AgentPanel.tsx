@@ -32,9 +32,13 @@ export default function AgentPanel() {
       const { data: { session } } = await supabase.auth.getSession();
       const res = await fetch(`${BASE_URL}/api/agent`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: updated, accessToken: session?.access_token }),
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${session?.access_token ?? ""}`,
+        },
+        body: JSON.stringify({ messages: updated }),
       });
+      if (!res.ok) throw new Error(`Benji request failed (${res.status})`);
       const data = await res.json();
       setMessages([...updated, { role: "assistant", content: data.text ?? "No response." }]);
     } catch {

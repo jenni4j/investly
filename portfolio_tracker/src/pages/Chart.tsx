@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
 import {
   LineChart,
@@ -10,9 +10,9 @@ import {
   CartesianGrid,
 } from "recharts";
 import StockSearch from "../components/StockSearch";
-import { supabase } from "../lib/supabaseClient";
 import { BASE_URL } from "../lib/api";
-import { timeAgo, todayString, type NewsItem } from "../lib/utils";
+import { addToWatchlist, type AddResult } from "../lib/watchlist";
+import { timeAgo, type NewsItem } from "../lib/utils";
 
 type Period = "1d" | "1m" | "6m" | "1y" | "5y";
 
@@ -74,125 +74,83 @@ function fmtVol(n: number | null): string {
   return n.toLocaleString();
 }
 
+/** null on any failure: each section of this page has its own empty state. */
+async function getJson<T>(path: string): Promise<T | null> {
+  try {
+    const res = await fetch(`${BASE_URL}${path}`);
+    return res.ok ? ((await res.json()) as T) : null;
+  } catch (err) {
+    console.error(err);
+    return null;
+  }
+}
+
+const ADD_LABELS: Record<AddResult | "error" | "adding", string> = {
+  adding: "Adding…",
+  added: "Added!",
+  duplicate: "Already in watchlist",
+  "no-price": "No price found, so not added",
+  error: "Couldn't add. Try again",
+};
+
 export default function Charts() {
   const { ticker: urlTicker } = useParams<{ ticker: string }>();
   const navigate = useNavigate();
   const location = useLocation();
 
-  const [selectedTicker, setSelectedTicker] = useState<{ symbol: string; name: string } | null>(null);
+  const stockName = (location.state as { name?: string } | null)?.name;
+  const selectedTicker = useMemo(
+    () => (urlTicker ? { symbol: urlTicker.toUpperCase(), name: stockName ?? urlTicker.toUpperCase() } : null),
+    [urlTicker, stockName]
+  );
+  const symbol = selectedTicker?.symbol;
+
   const [period, setPeriod] = useState<Period>("1y");
-  const [chartData, setChartData] = useState<DataPoint[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [metrics, setMetrics] = useState<Metrics | null>(null);
-  const [metricsLoading, setMetricsLoading] = useState(false);
-  const [news, setNews] = useState<NewsItem[]>([]);
-  const [newsLoading, setNewsLoading] = useState(false);
-  const [watchlistAdded, setWatchlistAdded] = useState(false);
-  const [watchlistDuplicate, setWatchlistDuplicate] = useState(false);
+  // Each result remembers what it was loaded for, so old data is never shown for a new stock.
+  const [history, setHistory] = useState<{ key: string; data: DataPoint[] } | null>(null);
+  const [details, setDetails] = useState<{ key: string; metrics: Metrics | null } | null>(null);
+  const [headlines, setHeadlines] = useState<{ key: string; items: NewsItem[] } | null>(null);
+  const [addState, setAddState] = useState<{ key: string; result: AddResult | "error" | "adding" } | null>(null);
 
-  const fetchHistory = async (ticker: string, p: Period) => {
-    setLoading(true);
+  const historyKey = `${symbol}:${period}`;
+  const chartData = history?.key === historyKey ? history.data : [];
+  const loading = history?.key !== historyKey;
+  const metrics = details?.key === symbol ? details?.metrics ?? null : null;
+  const metricsLoading = details?.key !== symbol;
+  const news = headlines?.key === symbol ? headlines?.items ?? [] : [];
+  const newsLoading = headlines?.key !== symbol;
+  const addResult = addState?.key === symbol ? addState?.result : undefined;
+
+  const handleAdd = async () => {
+    if (!selectedTicker || addResult === "adding") return;
+    const key = selectedTicker.symbol;
+    setAddState({ key, result: "adding" });
     try {
-      const res = await fetch(`${BASE_URL}/api/history?ticker=${ticker}&period=${p}`);
-      if (!res.ok) { setChartData([]); return; }
-      setChartData(await res.json());
-    } catch {
-      setChartData([]);
-    } finally {
-      setLoading(false);
+      setAddState({ key, result: await addToWatchlist(selectedTicker) });
+    } catch (err) {
+      console.error(err);
+      setAddState({ key, result: "error" });
     }
   };
 
-  const fetchNews = async (ticker: string) => {
-    setNewsLoading(true);
-    setNews([]);
-    try {
-      const res = await fetch(`${BASE_URL}/api/news?tickers=${ticker}&limit=5`);
-      if (!res.ok) return;
-      setNews(await res.json());
-    } catch {
-      // news is optional — fail silently
-    } finally {
-      setNewsLoading(false);
-    }
-  };
-
-  const fetchMetrics = async (ticker: string) => {
-    setMetricsLoading(true);
-    setMetrics(null);
-    try {
-      const res = await fetch(`${BASE_URL}/api/metrics?ticker=${ticker}`);
-      if (!res.ok) return;
-      setMetrics(await res.json());
-    } catch {
-      // metrics are optional — fail silently
-    } finally {
-      setMetricsLoading(false);
-    }
-  };
-
-  const addToWatchlist = async () => {
-    if (!selectedTicker) return;
-    const { data: userData } = await supabase.auth.getUser();
-    if (!userData?.user) return;
-
-    const { data: existing } = await supabase
-      .from("watchlist")
-      .select("id")
-      .eq("user_id", userData.user.id)
-      .eq("ticker", selectedTicker.symbol)
-      .maybeSingle();
-
-    if (existing) {
-      setWatchlistDuplicate(true);
-      setTimeout(() => setWatchlistDuplicate(false), 2500);
-      return;
-    }
-
-    const res = await fetch(`${BASE_URL}/api/quotes?tickers=${selectedTicker.symbol}`);
-    const quotes = await res.json();
-    const lastPrice: number = quotes[0]?.lastPrice ?? 0;
-
-    await supabase.from("watchlist").insert([{
-      user_id: userData.user.id,
-      ticker: selectedTicker.symbol,
-      name: selectedTicker.name,
-      price_at_entry: lastPrice,
-      date_added: todayString(),
-    }]);
-
-    setWatchlistAdded(true);
-    setTimeout(() => setWatchlistAdded(false), 2000);
-  };
+  useEffect(() => {
+    if (!symbol) return;
+    let cancelled = false;
+    getJson<DataPoint[]>(`/api/history?ticker=${encodeURIComponent(symbol)}&period=${period}`)
+      .then((data) => { if (!cancelled) setHistory({ key: `${symbol}:${period}`, data: data ?? [] }); });
+    return () => { cancelled = true; };
+  }, [symbol, period]);
 
   useEffect(() => {
-    if (urlTicker) {
-      const name = (location.state as { name?: string } | null)?.name ?? urlTicker;
-      setSelectedTicker({ symbol: urlTicker.toUpperCase(), name });
-    } else {
-      setSelectedTicker(null);
-    }
-  }, [urlTicker]);
-
-  useEffect(() => {
-    setWatchlistAdded(false);
-  }, [selectedTicker]);
-
-  useEffect(() => {
-    if (selectedTicker) {
-      fetchHistory(selectedTicker.symbol, period);
-    }
-  }, [selectedTicker, period]);
-
-  useEffect(() => {
-    if (selectedTicker) {
-      fetchMetrics(selectedTicker.symbol);
-      fetchNews(selectedTicker.symbol);
-    } else {
-      setMetrics(null);
-      setNews([]);
-    }
-  }, [selectedTicker]);
+    if (!symbol) return;
+    let cancelled = false;
+    const ticker = encodeURIComponent(symbol);
+    getJson<Metrics>(`/api/metrics?ticker=${ticker}`)
+      .then((data) => { if (!cancelled) setDetails({ key: symbol, metrics: data }); });
+    getJson<NewsItem[]>(`/api/news?tickers=${ticker}&limit=5`)
+      .then((data) => { if (!cancelled) setHeadlines({ key: symbol, items: data ?? [] }); });
+    return () => { cancelled = true; };
+  }, [symbol]);
 
   const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 
@@ -263,16 +221,16 @@ export default function Charts() {
 
         {selectedTicker && (
           <button
-            onClick={addToWatchlist}
+            onClick={handleAdd}
             className={`px-3 py-1.5 text-sm font-semibold border rounded-md transition ${
-              watchlistDuplicate
+              addResult === "duplicate" || addResult === "no-price" || addResult === "error"
                 ? "bg-red-50 border-red-300 text-red-600"
-                : watchlistAdded
+                : addResult === "added"
                 ? "bg-green-50 border-green-300 text-green-700"
                 : "bg-white border-gray-300 hover:bg-[#eef4ff] text-gray-600"
             }`}
           >
-            {watchlistDuplicate ? "Already in watchlist" : watchlistAdded ? "Added!" : "+ Watchlist"}
+            {addResult ? ADD_LABELS[addResult] : "+ Watchlist"}
           </button>
         )}
 
