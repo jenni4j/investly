@@ -64,7 +64,7 @@ export default function StockRow({ entry, alerts, onRemove, onSaveNote }: StockR
   const actions = (
     <div className="flex items-center lg:justify-end">
       <button
-        className={stockAlerts.length ? "btn border border-accent bg-accent px-4 text-white hover:bg-[#173a70]" : "btn border border-[#b9c4d5] bg-white px-4 hover:bg-accent-soft"}
+        className={stockAlerts.length ? "btn border border-accent bg-accent px-4 text-white hover:bg-bar" : "btn border border-muted/40 bg-white px-4 hover:bg-accent-soft"}
         onClick={() => toggle("alerts")}
         disabled={alerts.status !== "ready"}
         aria-expanded={panel === "alerts"}
@@ -82,7 +82,7 @@ export default function StockRow({ entry, alerts, onRemove, onSaveNote }: StockR
           aria-description={entry.notes ?? undefined}
           title={entry.notes ? undefined : "Add note"}
         >
-          <StickyNote className={`h-5 w-5 ${entry.notes ? "fill-[#9dbbe6] text-accent" : ""}`} aria-hidden="true" />
+          <StickyNote className={`h-5 w-5 ${entry.notes ? "fill-accent/35 text-accent" : ""}`} aria-hidden="true" />
         </button>
         {entry.notes && panel !== "note" && (
           <div aria-hidden="true" className="pointer-events-none absolute right-0 bottom-full z-30 mb-1 hidden w-max max-w-64 rounded-lg bg-ink px-4 py-3 text-left break-words whitespace-pre-wrap text-white shadow-xl group-focus-within/note:block group-hover/note:block">
@@ -96,21 +96,21 @@ export default function StockRow({ entry, alerts, onRemove, onSaveNote }: StockR
     </div>
   );
 
-  // Every other stock gets a tinted background, rounded at its outer corners.
-  const shade = "transition-colors group-even:bg-wash group-hover:bg-[#e0e8f2]";
+  // Every other stock gets a tinted background.
+  const shade = "transition-colors group-odd:bg-wash group-hover:bg-hover";
   const chart = { to: `/charts/${encodeURIComponent(entry.ticker)}`, state: { name } };
 
   return (
-    <tbody aria-label={name} className="group">
+    <tbody aria-label={name} className="group border-t border-line">
       <tr>
-        <td className={`${shade} rounded-tl-lg py-3 pl-2 sm:pl-3 lg:rounded-l-lg`}>
+        <td className={`${shade} py-3 pl-2 sm:pl-5`}>
           <Link {...chart} className="inline-block hover:opacity-80"><TickerTag ticker={entry.ticker} /></Link>
         </td>
         <td className={`${shade} px-2 py-3 sm:px-3`}>
           <Link {...chart} className="font-medium hover:underline hover:underline-offset-4">{name}</Link>
         </td>
         <td className={`${shade} hidden px-3 py-3 xl:table-cell`}><Sparkline values={quote?.recentCloses ?? []} /></td>
-        <td className={`${shade} rounded-tr-lg py-3 pr-2 text-right sm:pr-3 tabular-nums lg:rounded-none`}>
+        <td className={`${shade} py-3 pr-2 text-right sm:pr-3 tabular-nums`}>
           <span className="font-semibold">{formatPrice(quote?.lastPrice, quote?.currency)}</span>
           <div className="lg:hidden"><PriceChange percent={todayPercent} /></div>
         </td>
@@ -120,13 +120,13 @@ export default function StockRow({ entry, alerts, onRemove, onSaveNote }: StockR
           <p className="whitespace-nowrap text-muted">{formatDate(entry.date_added)}</p>
         </td>
         <td className={`${shade} hidden px-3 text-right lg:table-cell`}><PriceChange percent={entry.changePct} /></td>
-        <td className={`${shade} hidden rounded-r-lg pr-2 lg:table-cell`}>{actions}</td>
+        <td className={`${shade} hidden pr-3 lg:table-cell`}>{actions}</td>
       </tr>
 
       <tr className="lg:hidden">
-        <td colSpan={3} className={`${shade} rounded-b-lg px-2 pb-3 sm:px-3`}>
+        <td colSpan={3} className={`${shade} px-2 pb-3 sm:px-3`}>
           <div className="flex flex-wrap items-center justify-between gap-y-2">
-            <span className="text-muted"><PriceChange percent={entry.changePct} plain /> since {formatDate(entry.date_added)}</span>
+            <span className="text-muted"><PriceChange percent={entry.changePct} /> since {formatDate(entry.date_added)}</span>
             {actions}
           </div>
         </td>
@@ -134,8 +134,8 @@ export default function StockRow({ entry, alerts, onRemove, onSaveNote }: StockR
 
       {(panel || error) && (
         <tr>
-          <td colSpan={8} className="py-3">
-            {error && <p role="alert" className="mb-2 pl-3 text-down">{error}</p>}
+          <td colSpan={8} className="p-3 sm:px-5">
+            {error && <p role="alert" className="mb-2 text-down">{error}</p>}
             {panel === "alerts" && (
               <div className="space-y-5 rounded-lg bg-wash p-5">
                 <AlertList alerts={stockAlerts} stockName={name} onReactivate={alerts.reactivate} onDelete={alerts.remove} />
