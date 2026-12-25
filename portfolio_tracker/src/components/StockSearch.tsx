@@ -90,7 +90,7 @@ export default function StockSearch({ onSelect }: { onSelect: (r: Result) => voi
     <div className="relative w-full">
       <Search className="pointer-events-none absolute top-3.5 left-4 h-5 w-5 text-muted" aria-hidden="true" />
       <input
-        className="field rounded-full bg-white pl-12"
+        className="field pl-12"
         placeholder="Add a stock, like Apple"
         aria-label="Search for a stock by company name or symbol"
         role="combobox"
@@ -105,14 +105,14 @@ export default function StockSearch({ onSelect }: { onSelect: (r: Result) => voi
       />
 
       {results.length > 0 && (
-        <ul id={listId} role="listbox" className="absolute z-20 mt-1 max-h-96 w-full overflow-y-auto rounded-3xl border border-line bg-white p-2 shadow-xl">
+        <ul id={listId} role="listbox" className="absolute z-20 mt-1 max-h-96 w-full overflow-y-auto rounded-xl border border-line bg-white p-2 shadow-xl">
           {results.map((r, i) => (
             <li
               key={r.symbol}
               id={`${listId}-${i}`}
               role="option"
               aria-selected={i === active}
-              className={`cursor-pointer rounded-xl px-4 py-3 hover:bg-wash ${i === active ? "bg-wash" : ""}`}
+              className={`cursor-pointer rounded-lg px-4 py-3 hover:bg-wash ${i === active ? "bg-wash" : ""}`}
               onClick={() => choose(r)}
             >
               <div className="font-semibold">{r.name}</div>
