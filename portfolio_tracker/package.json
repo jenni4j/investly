@@ -11,7 +11,6 @@
   },
   "dependencies": {
     "@fontsource-variable/figtree": "^5.3.1",
-    "@fontsource-variable/gabarito": "^5.3.1",
     "@supabase/supabase-js": "^2.87.1",
     "@tailwindcss/vite": "^4.1.17",
     "lucide-react": "^0.555.0",

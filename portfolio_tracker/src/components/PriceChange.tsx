@@ -16,7 +16,7 @@ export default function PriceChange({ percent, suffix, plain = false }: PriceCha
   if (rounded === 0) return <span className="text-muted">{suffix ? `No change ${suffix}` : "0.00%"}</span>;
 
   const up = rounded > 0;
-  const pill = suffix || plain ? "" : `inline-block rounded-full px-2.5 py-0.5 ${up ? "bg-up-soft" : "bg-down-soft"}`;
+  const pill = suffix || plain ? "" : `inline-block rounded-md px-2 py-0.5 ${up ? "bg-up-soft" : "bg-down-soft"}`;
   return (
     <span className={`whitespace-nowrap tabular-nums ${up ? "text-up" : "text-down"} ${pill}`}>
       <span aria-hidden="true" className="text-[0.7em]">{up ? "▲" : "▼"} </span>

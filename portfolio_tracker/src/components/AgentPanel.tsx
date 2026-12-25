@@ -60,11 +60,11 @@ export default function AgentPanel() {
 
       {/* Chat panel */}
       {open && (
-        <div className="w-[calc(100vw-48px)] max-w-[380px] h-[min(520px,calc(100vh-120px))] bg-white rounded-3xl shadow-2xl border border-line flex flex-col overflow-hidden">
+        <div className="w-[calc(100vw-48px)] max-w-[380px] h-[min(520px,calc(100vh-120px))] bg-white rounded-xl shadow-2xl border border-line flex flex-col overflow-hidden">
 
           {/* Header */}
           <div className="flex items-center justify-between px-4 py-3 border-b border-line">
-            <span className="font-display text-lg font-bold">Benji, your assistant</span>
+            <span className="text-lg font-bold">Benji, your assistant</span>
             <button onClick={() => setOpen(false)} aria-label="Close" className="flex h-11 w-11 items-center justify-center rounded-lg text-muted hover:bg-wash">
               <X className="w-6 h-6" />
             </button>
@@ -81,7 +81,7 @@ export default function AgentPanel() {
             {messages.map((m, i) => (
               <div key={i} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
                 <div
-                  className={`max-w-[80%] px-3 py-2 rounded-2xl whitespace-pre-wrap ${
+                  className={`max-w-[80%] px-3 py-2 rounded-lg whitespace-pre-wrap ${
                     m.role === "user"
                       ? "bg-ink text-white rounded-br-sm"
                       : "bg-wash text-ink rounded-bl-sm"
@@ -94,7 +94,7 @@ export default function AgentPanel() {
 
             {loading && (
               <div className="flex justify-start">
-                <div className="bg-wash px-3 py-2 rounded-2xl rounded-bl-sm text-muted">
+                <div className="bg-wash px-3 py-2 rounded-lg rounded-bl-sm text-muted">
                   Thinking...
                 </div>
               </div>
@@ -132,7 +132,7 @@ export default function AgentPanel() {
       {/* Toggle button */}
       <button
         onClick={() => setOpen(!open)}
-        className="flex min-h-14 items-center gap-2 rounded-full bg-ink px-5 font-semibold text-white shadow-lg transition-colors hover:bg-[#33457d]"
+        className="flex min-h-14 items-center gap-2 rounded-lg bg-ink px-5 font-semibold text-white shadow-lg transition-colors hover:bg-accent"
       >
         {open ? <X className="w-5 h-5" aria-hidden="true" /> : <MessageSquare className="w-5 h-5" aria-hidden="true" />}
         {open ? "Close" : "Ask Benji"}
