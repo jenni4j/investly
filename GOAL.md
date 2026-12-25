@@ -76,7 +76,7 @@ Never push to `main` or merge; Jenni approves. If a PR is waiting, branch the ne
 - [x] Nav: Watchlist, Charts, Logout
 - [x] Readable sans-serif font, body text 16px or larger, strong contrast, click targets 44px or larger
 - [x] Split `Watchlist.tsx` into smaller components. Each stock shows name, ticker, price, today's change, change since added, and always-visible Note and Remove icons with tooltips (**Email me when…** arrives with PR 4, so there is never a dead button)
-- [x] After Jenni's review: a clean, sortable table in the style of Wealthsimple instead of cards, with a past-month line for each stock
+- [x] After Jenni's review: a modern, sortable table instead of cards: coloured ticker tags first, alternating row shades, a 30-day line with its change, notes that pop up on hover, and a large ticker on the stock page
 - [x] Drop Industry, Currency and Momentum columns; use words and arrows as well as red/green
 - [x] Large, always-visible "Add a stock" search; clear empty, loading and error states with **Try again**
 - [x] Prices on the stock page use the right currency (still `$` after PR 1)
