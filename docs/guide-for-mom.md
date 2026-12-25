@@ -10,7 +10,7 @@ Type the company's name in the search box at the top, such as *Apple*, and click
 2. Write what you want in your own words, then click **Next**.
 3. The app tells you what it understood. If that's right, click **Yes, set this alert**. If not, click **Change it**.
 
-The button then says **1 alert**. Click it to see, delete or add alerts for that stock.
+The button turns yellow and says **1 alert**. Click it to see, delete or add alerts for that stock.
 
 You can write things like:
 
@@ -30,7 +30,8 @@ You can write things like:
 
 ## Other buttons
 - **The column headings**, such as *Price* or *Today*, sort the list.
-- **The company's name** opens its price chart.
-- **The little page** saves a note to yourself. It turns yellow when there's a note.
+- **The coloured tag or the company's name** opens its price chart.
+- **Last 30 days** shows how the price has moved over the past month: green if it's up, red if it's down.
+- **The little page** saves a note to yourself. It turns yellow when there's a note. Point at it to read the note, or click it to change it.
 - **The bin** takes the stock off your list, along with its alerts.
 - **Ask Benji** answers simple questions about a stock. Benji can make mistakes, so don't rely on it for big decisions.
