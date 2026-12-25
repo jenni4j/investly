@@ -60,12 +60,12 @@ export default function AgentPanel() {
 
       {/* Chat panel */}
       {open && (
-        <div className="w-[calc(100vw-48px)] max-w-[380px] h-[min(520px,calc(100vh-120px))] bg-white rounded-2xl shadow-2xl border border-gray-200 flex flex-col overflow-hidden">
+        <div className="w-[calc(100vw-48px)] max-w-[380px] h-[min(520px,calc(100vh-120px))] bg-white rounded-3xl shadow-2xl border border-line flex flex-col overflow-hidden">
 
           {/* Header */}
           <div className="flex items-center justify-between px-4 py-3 border-b border-line">
-            <span className="font-semibold">Benji, your assistant</span>
-            <button onClick={() => setOpen(false)} aria-label="Close" className="flex h-11 w-11 items-center justify-center rounded-lg text-gray-700 hover:bg-gray-200">
+            <span className="font-display text-lg font-bold">Benji, your assistant</span>
+            <button onClick={() => setOpen(false)} aria-label="Close" className="flex h-11 w-11 items-center justify-center rounded-lg text-muted hover:bg-wash">
               <X className="w-6 h-6" />
             </button>
           </div>
@@ -73,7 +73,7 @@ export default function AgentPanel() {
           {/* Messages */}
           <div className="flex-1 overflow-y-auto px-4 py-4 space-y-3">
             {messages.length === 0 && (
-              <p className="mt-8 text-center text-gray-700">
+              <p className="mt-8 text-center text-muted">
                 Ask me about a stock or your watchlist. For example: “How is Apple doing?”
               </p>
             )}
@@ -94,7 +94,7 @@ export default function AgentPanel() {
 
             {loading && (
               <div className="flex justify-start">
-                <div className="bg-gray-100 px-3 py-2 rounded-2xl rounded-bl-sm text-gray-700">
+                <div className="bg-wash px-3 py-2 rounded-2xl rounded-bl-sm text-muted">
                   Thinking...
                 </div>
               </div>
@@ -104,8 +104,8 @@ export default function AgentPanel() {
           </div>
 
           {/* Input */}
-          <div className="border-t border-gray-200 px-3 py-2">
-            <div className="flex items-end gap-2 border border-gray-200 rounded-xl px-3 py-2 focus-within:border-ink">
+          <div className="border-t border-line px-3 py-2">
+            <div className="flex items-end gap-2 border border-line rounded-xl px-3 py-2 focus-within:border-ink">
               <textarea
                 className="flex-1 resize-none py-2 outline-none max-h-24 bg-transparent"
                 rows={1}
@@ -120,7 +120,7 @@ export default function AgentPanel() {
                 onClick={sendMessage}
                 disabled={!input.trim() || loading}
                 aria-label="Send"
-                className="flex h-11 w-11 items-center justify-center text-ink hover:text-black disabled:text-gray-400"
+                className="flex h-11 w-11 items-center justify-center text-ink disabled:text-muted"
               >
                 <SendHorizonal className="w-6 h-6" />
               </button>
@@ -132,7 +132,7 @@ export default function AgentPanel() {
       {/* Toggle button */}
       <button
         onClick={() => setOpen(!open)}
-        className="flex min-h-14 items-center gap-2 rounded-full bg-ink px-5 font-medium text-white shadow-lg hover:bg-black"
+        className="flex min-h-14 items-center gap-2 rounded-full bg-ink px-5 font-semibold text-white shadow-lg transition-colors hover:bg-[#33457d]"
       >
         {open ? <X className="w-5 h-5" aria-hidden="true" /> : <MessageSquare className="w-5 h-5" aria-hidden="true" />}
         {open ? "Close" : "Ask Benji"}
