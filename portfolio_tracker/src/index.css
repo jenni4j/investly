@@ -2,17 +2,17 @@
 
 @theme {
   --font-sans: "Figtree Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-display: "Gabarito Variable", "Figtree Variable", system-ui, sans-serif;
-  --color-ink: #1d2b53;
-  --color-muted: #56618a;
-  --color-line: #d9e3f8;
-  --color-wash: #e8f0ff;
-  --color-sky: #e3edff;
-  --color-butter: #ffd75e;
+  --color-ink: #17243a;
+  --color-muted: #55617a;
+  --color-line: #dce2eb;
+  --color-wash: #edf1f7;
+  --color-page: #f6f7f9;
+  --color-accent: #1f4b8f;
+  --color-accent-soft: #dce7f6;
   --color-up: #08704a;
-  --color-up-soft: #d8f5e6;
-  --color-down: #b92a49;
-  --color-down-soft: #ffe3e8;
+  --color-up-soft: #e0f2e9;
+  --color-down: #b3283d;
+  --color-down-soft: #fae6e8;
 }
 
 html, body {
@@ -24,11 +24,7 @@ body {
   font-size: 1.0625rem;
   line-height: 1.5;
   color: var(--color-ink);
-  background: var(--color-sky);
-}
-
-h1, h2, h3 {
-  font-family: var(--font-display);
+  background: var(--color-page);
 }
 
 button:not(:disabled) {
@@ -42,21 +38,21 @@ button:not(:disabled) {
 
 @layer components {
   .btn {
-    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-wash px-5 py-2 font-semibold whitespace-nowrap text-ink transition-colors hover:bg-line disabled:opacity-50;
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-wash px-5 py-2 font-semibold whitespace-nowrap text-ink transition-colors hover:bg-line disabled:opacity-50;
   }
   .btn-primary {
-    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-ink px-5 py-2 font-semibold whitespace-nowrap text-white transition-colors hover:bg-[#33457d] disabled:opacity-50;
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-accent px-5 py-2 font-semibold whitespace-nowrap text-white transition-colors hover:bg-[#173a70] disabled:opacity-50;
   }
   .btn-icon {
-    @apply inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted transition-colors hover:bg-butter hover:text-ink disabled:opacity-50;
+    @apply inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-muted transition-colors hover:bg-accent-soft hover:text-accent disabled:opacity-50;
   }
   .card {
-    @apply rounded-3xl bg-white shadow-[0_8px_30px_-12px_rgb(29_43_83/0.18)];
+    @apply rounded-xl border border-line bg-white;
   }
   .field {
-    @apply min-h-12 w-full rounded-2xl border border-transparent bg-wash px-4 py-2 text-ink placeholder:text-muted focus:border-ink focus:bg-white focus:outline-none;
+    @apply min-h-12 w-full rounded-lg border border-[#8894a9] bg-white px-4 py-2 text-ink placeholder:text-muted focus:border-ink focus:bg-white focus:outline-none;
   }
   .link {
-    @apply font-medium text-ink underline decoration-butter decoration-3 underline-offset-4 hover:decoration-ink;
+    @apply font-medium text-accent underline underline-offset-4 hover:text-ink;
   }
 }
