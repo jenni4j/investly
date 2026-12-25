@@ -71,7 +71,7 @@ export default function Watchlist() {
   return (
     <main className="mx-auto max-w-7xl px-4 pt-10 pb-32 sm:px-6">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
-        <h1 className="text-4xl font-bold tracking-tight">Watchlist</h1>
+        <h1 className="text-3xl font-bold tracking-tight">Watchlist</h1>
         {status === "ready" && (
           <div className="w-full sm:w-96"><StockSearch onSelect={(stock) => void addStock(stock)} /></div>
         )}
@@ -89,14 +89,14 @@ export default function Watchlist() {
       )}
 
       {status === "ready" && pricesFailed && (
-        <div role="alert" className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-[#fff1c2] px-6 py-4">
+        <div role="alert" className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-amber-300 bg-amber-50 px-6 py-4">
           <p>We can't get the latest prices right now. Your stocks are safe.</p>
           <button onClick={retry} className="btn-primary">Try again</button>
         </div>
       )}
 
       {status === "ready" && entries.length > 0 && alerts.status === "error" && (
-        <div role="alert" className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-[#fff1c2] px-6 py-4">
+        <div role="alert" className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-amber-300 bg-amber-50 px-6 py-4">
           <p>We can't show your email alerts right now.</p>
           <button onClick={alerts.retry} className="btn-primary">Try again</button>
         </div>
@@ -110,7 +110,7 @@ export default function Watchlist() {
       )}
 
       {status === "ready" && entries.length > 0 && (
-        <div className="card p-2 sm:p-4">
+        <div className="card p-1 sm:p-4">
         <table className="w-full">
           <thead className="text-muted">
             <tr>
