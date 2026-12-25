@@ -3,12 +3,14 @@
 Go to **investly.dev** and sign in. You'll see the stocks you're watching.
 
 ## Add a stock
-Type the company's name in the box at the top, such as *Apple*, and click it in the list.
+Type the company's name in the search box at the top, such as *Apple*, and click it in the list.
 
 ## Get an email about a stock
-1. Click the blue **Email me when…** button under the stock.
+1. Click the **Email me when…** button beside the stock.
 2. Write what you want in your own words, then click **Next**.
 3. The app tells you what it understood. If that's right, click **Yes, set this alert**. If not, click **Change it**.
+
+The button then says **1 alert**. Click it to see, delete or add alerts for that stock.
 
 You can write things like:
 
@@ -21,13 +23,14 @@ You can write things like:
 
 ## Good to know
 - The app checks once each weekday, after the stock market closes. It can't tell you about something in the middle of the day.
-- You get **one email** for each alert. It then says **Sent**. To use it again, click **Turn back on**.
+- You get **one email** for each alert. It then says **Sent**. To use it again, click the stock's **1 alert** button, then **Turn back on**.
 - If something is already true when you set the alert, you'll hear about it the *next* time it happens.
 - It only watches prices. It can't watch the news, and it never buys or sells anything.
 - No email? Look in your spam or junk folder, and mark the message as "not spam".
 
 ## Other buttons
+- **The column headings**, such as *Price* or *Today*, sort the list.
 - **The company's name** opens its price chart.
-- **Add note** saves a reminder to yourself.
-- **Remove** takes the stock off your list, along with its alerts.
+- **The little page** saves a note to yourself. It turns yellow when there's a note.
+- **The bin** takes the stock off your list, along with its alerts.
 - **Ask Benji** answers simple questions about a stock. Benji can make mistakes, so don't rely on it for big decisions.
