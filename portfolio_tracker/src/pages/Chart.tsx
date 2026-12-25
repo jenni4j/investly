@@ -178,7 +178,7 @@ export default function Charts() {
   const maxClose = chartData.length ? Math.max(...chartData.map((d) => d.close)) : 0;
   const padding = (maxClose - minClose) * 0.1 || 1;
   const isUp = chartData.length >= 2 && chartData[chartData.length - 1].close >= chartData[0].close;
-  const lineColour = isUp ? "#08704a" : "#b3283d";
+  const lineColour = isUp ? "var(--color-up)" : "var(--color-down)";
 
   const metricRows: { label: string; value: string }[][] = metrics
     ? [
@@ -227,11 +227,11 @@ export default function Charts() {
 
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="flex flex-wrap items-center gap-x-4 gap-y-3 text-2xl font-bold tracking-tight">
+          <h1 className="flex flex-wrap items-center gap-x-4 gap-y-3 text-2xl font-semibold tracking-tight">
             <TickerTag ticker={symbol} large />
             {name !== symbol && <span>{name}</span>}
           </h1>
-          {quote?.lastPrice && <p className="mt-4 text-3xl font-bold tabular-nums">{formatPrice(quote.lastPrice, currency)}</p>}
+          {quote?.lastPrice && <p className="mt-4 text-3xl font-semibold tabular-nums">{formatPrice(quote.lastPrice, currency)}</p>}
           {quote && <p><PriceChange percent={today === null ? null : today * 100} suffix="today" /></p>}
         </div>
         <div className="flex flex-col items-start gap-1">
@@ -263,15 +263,15 @@ export default function Charts() {
             <AreaChart data={chartData} margin={{ top: 5, right: 20, left: 10, bottom: 5 }}>
               <defs>
                 <linearGradient id="price-fill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0" stopColor={lineColour} stopOpacity={0.14} />
+                  <stop offset="0" stopColor={lineColour} stopOpacity={0.1} />
                   <stop offset="1" stopColor={lineColour} stopOpacity={0} />
                 </linearGradient>
               </defs>
-              <CartesianGrid strokeDasharray="3 3" stroke="#dce2eb" vertical={false} />
-              <XAxis dataKey="date" tick={{ fontSize: 14, fill: "#55617a" }} tickLine={false} interval={xAxisInterval} tickFormatter={formatXAxisTick} />
+              <CartesianGrid strokeDasharray="3 3" stroke="var(--color-line)" vertical={false} />
+              <XAxis dataKey="date" tick={{ fontSize: 14, fill: "var(--color-muted)" }} tickLine={false} interval={xAxisInterval} tickFormatter={formatXAxisTick} />
               <YAxis
                 domain={[minClose - padding, maxClose + padding]}
-                tick={{ fontSize: 14, fill: "#55617a" }}
+                tick={{ fontSize: 14, fill: "var(--color-muted)" }}
                 tickLine={false}
                 axisLine={false}
                 tickFormatter={(v: number) => formatPrice(v, currency)}
