@@ -32,7 +32,7 @@ function SortHeader({ label, column, sort, onSort, className = "", left = false 
   const active = sort.key === column;
   const Icon = active && !sort.descending ? ChevronUp : ChevronDown;
   return (
-    <th scope="col" aria-sort={active ? (sort.descending ? "descending" : "ascending") : "none"} className={`pb-2 font-semibold ${left ? "text-left" : "text-right"} ${className}`}>
+    <th scope="col" aria-sort={active ? (sort.descending ? "descending" : "ascending") : "none"} className={`py-1.5 font-medium ${left ? "text-left" : "text-right"} ${className}`}>
       <button onClick={() => onSort(column)} className={`inline-flex min-h-11 items-center gap-1 whitespace-nowrap hover:text-ink ${active ? "text-ink" : ""}`}>
         {label}
         <Icon className={`h-4 w-4 ${active ? "" : "opacity-40"}`} aria-hidden="true" />
@@ -68,7 +68,7 @@ export default function Watchlist() {
   return (
     <main className="mx-auto max-w-7xl px-4 pt-10 pb-32 sm:px-6">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
-        <h1 className="text-3xl font-bold tracking-tight">Watchlist</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">Watchlist</h1>
         {status === "ready" && (
           <div className="w-full sm:w-96"><StockSearch onSelect={(stock) => void addStock(stock)} /></div>
         )}
@@ -86,7 +86,7 @@ export default function Watchlist() {
       )}
 
       {status === "ready" && pricesFailed && (
-        <div role="alert" className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-amber-300 bg-amber-50 px-6 py-4">
+        <div role="alert" className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-lg border border-amber-300 bg-amber-50 px-6 py-4">
           <p>We can't get the latest prices right now. Your stocks are safe.</p>
           <button onClick={retry} className="btn-primary">Try again</button>
         </div>
@@ -100,13 +100,13 @@ export default function Watchlist() {
       )}
 
       {status === "ready" && entries.length > 0 && (
-        <div className="card p-1 sm:p-4">
+        <div className="card pb-1.5">
         <table className="w-full">
           <thead className="text-muted">
             <tr>
-              <SortHeader {...header} label="Ticker" column="ticker" left className="pl-2 sm:pl-3" />
+              <SortHeader {...header} label="Ticker" column="ticker" left className="pl-2 sm:pl-5" />
               <SortHeader {...header} label="Company" column="name" left className="pl-2 sm:pl-3" />
-              <th scope="col" className="hidden px-3 pb-2 text-left font-semibold whitespace-nowrap lg:table-cell">Last 30 days</th>
+              <th scope="col" className="hidden px-3 py-1.5 text-left font-medium whitespace-nowrap lg:table-cell">Last 30 days</th>
               <SortHeader {...header} label="Price" column="price" className="pr-2 sm:pr-3" />
               <SortHeader {...header} label="Today" column="today" className="hidden px-3 lg:table-cell" />
               <SortHeader {...header} label="Added at" column="added" className="hidden px-3 xl:table-cell" />
