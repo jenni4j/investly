@@ -64,24 +64,24 @@ export default function AgentPanel() {
 
           {/* Header */}
           <div className="flex items-center justify-between px-4 py-3 bg-gray-50 border-b border-gray-200">
-            <span className="text-sm font-semibold text-gray-800">Benji</span>
-            <button onClick={() => setOpen(false)} className="text-gray-400 hover:text-gray-600 transition">
-              <X className="w-4 h-4" />
+            <span className="text-lg font-bold text-gray-900">Benji, your assistant</span>
+            <button onClick={() => setOpen(false)} aria-label="Close" className="flex h-11 w-11 items-center justify-center rounded-lg text-gray-700 hover:bg-gray-200">
+              <X className="w-6 h-6" />
             </button>
           </div>
 
           {/* Messages */}
           <div className="flex-1 overflow-y-auto px-4 py-4 space-y-3">
             {messages.length === 0 && (
-              <p className="text-center text-gray-400 text-xs mt-8">
-                Ask me anything about your portfolio, a stock, or the market.
+              <p className="mt-8 text-center text-gray-700">
+                Ask me about a stock or your watchlist. For example: “How is Apple doing?”
               </p>
             )}
 
             {messages.map((m, i) => (
               <div key={i} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
                 <div
-                  className={`max-w-[80%] px-3 py-2 rounded-2xl text-sm whitespace-pre-wrap ${
+                  className={`max-w-[80%] px-3 py-2 rounded-2xl whitespace-pre-wrap ${
                     m.role === "user"
                       ? "bg-[#eef4ff] text-gray-800 rounded-br-sm"
                       : "bg-gray-100 text-gray-800 rounded-bl-sm"
@@ -94,7 +94,7 @@ export default function AgentPanel() {
 
             {loading && (
               <div className="flex justify-start">
-                <div className="bg-gray-100 px-3 py-2 rounded-2xl rounded-bl-sm text-sm text-gray-400">
+                <div className="bg-gray-100 px-3 py-2 rounded-2xl rounded-bl-sm text-gray-700">
                   Thinking...
                 </div>
               </div>
@@ -107,9 +107,10 @@ export default function AgentPanel() {
           <div className="border-t border-gray-200 px-3 py-2">
             <div className="flex items-end gap-2 border border-gray-200 rounded-xl px-3 py-2 focus-within:ring-1 focus-within:ring-blue-300 focus-within:border-blue-300">
               <textarea
-                className="flex-1 resize-none text-sm outline-none max-h-24 bg-transparent"
+                className="flex-1 resize-none py-2 outline-none max-h-24 bg-transparent"
                 rows={1}
-                placeholder="Ask something..."
+                placeholder="Type your question"
+                aria-label="Your question for Benji"
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={handleKeyDown}
@@ -118,9 +119,10 @@ export default function AgentPanel() {
               <button
                 onClick={sendMessage}
                 disabled={!input.trim() || loading}
-                className="text-blue-500 hover:text-blue-700 disabled:text-gray-300 transition mb-0.5"
+                aria-label="Send"
+                className="flex h-11 w-11 items-center justify-center text-blue-700 hover:text-blue-900 disabled:text-gray-400"
               >
-                <SendHorizonal className="w-4 h-4" />
+                <SendHorizonal className="w-6 h-6" />
               </button>
             </div>
           </div>
@@ -130,9 +132,10 @@ export default function AgentPanel() {
       {/* Toggle button */}
       <button
         onClick={() => setOpen(!open)}
-        className="w-14 h-14 rounded-full bg-gray-900 hover:bg-gray-700 text-white shadow-lg flex items-center justify-center transition"
+        className="flex min-h-14 items-center gap-2 rounded-full bg-gray-900 px-5 text-lg font-semibold text-white shadow-lg hover:bg-gray-700"
       >
-        {open ? <X className="w-5 h-5" /> : <MessageSquare className="w-5 h-5" />}
+        {open ? <X className="w-5 h-5" aria-hidden="true" /> : <MessageSquare className="w-5 h-5" aria-hidden="true" />}
+        {open ? "Close" : "Ask Benji"}
       </button>
 
     </div>

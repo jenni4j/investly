@@ -1,57 +1,48 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, Navigate } from "react-router-dom";
 import { supabase } from "../lib/supabaseClient";
+import { useAuth } from "../context/useAuth";
+import AuthLayout from "../components/AuthLayout";
+import TextField from "../components/TextField";
 
 export default function Register() {
+  const { user } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [message, setMessage] = useState("");
-
-  const navigate = useNavigate();
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [checkEmail, setCheckEmail] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-
-    const { error } = await supabase.auth.signUp({
-      email,
-      password,
-    });
-
-    if (error) {
-      setMessage(error.message);
-      return;
-    }
-
-    navigate("/login");
+    setError("");
+    setBusy(true);
+    const { data, error } = await supabase.auth.signUp({ email: email.trim(), password });
+    setBusy(false);
+    if (error) setError(error.message);
+    // No session means Supabase wants the address confirmed first.
+    else if (!data.session) setCheckEmail(true);
   };
 
+  if (user) return <Navigate to="/watchlist" replace />;
+
+  if (checkEmail) {
+    return (
+      <AuthLayout title="Check your email" subtitle={<>We sent a message to <strong>{email}</strong>. Click the link in it, then sign in.</>}>
+        <Link to="/login" className="btn-primary w-full">Go to sign in</Link>
+      </AuthLayout>
+    );
+  }
+
   return (
-    <div className="flex justify-center mt-20">
-      <form
-        className="p-6 border rounded shadow flex flex-col gap-3 w-80"
-        onSubmit={handleSubmit}
-      >
-        <h2 className="text-xl font-bold text-center">Register</h2>
-
-        <input
-          className="border p-2 rounded"
-          placeholder="Email"
-          onChange={(e) => setEmail(e.target.value)}
-        />
-
-        <input
-          className="border p-2 rounded"
-          placeholder="Password"
-          type="password"
-          onChange={(e) => setPassword(e.target.value)}
-        />
-
-        <button className="py-2 text-sm font-semibold border border-gray-300 rounded-md bg-white shadow-sm hover:bg-[#eef4ff] transition cursor-pointer">
-          Save
-        </button>
-
-        {message && <p className="text-center text-sm mt-2">{message}</p>}
+    <AuthLayout title="Create an account" subtitle="Use the email address you check most often.">
+      <form className="space-y-4" onSubmit={handleSubmit}>
+        <TextField label="Email" type="email" autoComplete="email" value={email} onChange={setEmail} />
+        <TextField label="Password" type="password" autoComplete="new-password" value={password} onChange={setPassword} />
+        {error && <p role="alert" className="text-red-700">{error}</p>}
+        <button className="btn-primary w-full" disabled={busy}>{busy ? "Creating…" : "Create account"}</button>
       </form>
-    </div>
+      <p className="mt-6 text-center"><Link to="/login" className="text-blue-800 underline">I already have an account</Link></p>
+    </AuthLayout>
   );
 }

@@ -88,8 +88,8 @@ export default function StockSearch({ onSelect }: { onSelect: (r: Result) => voi
   return (
     <div className="relative w-full">
       <input
-        className="w-full border px-3 py-2 rounded"
-        placeholder="Search stocks..."
+        className="field"
+        placeholder="Type a company name, like Apple"
         aria-label="Search for a stock by company name or symbol"
         role="combobox"
         aria-expanded={results.length > 0}
@@ -103,29 +103,29 @@ export default function StockSearch({ onSelect }: { onSelect: (r: Result) => voi
       />
 
       {results.length > 0 && (
-        <ul id={listId} role="listbox" className="absolute bg-white border rounded shadow w-full mt-1 z-10">
+        <ul id={listId} role="listbox" className="absolute z-20 mt-1 max-h-96 w-full overflow-y-auto rounded-lg border border-gray-400 bg-white shadow-lg">
           {results.map((r, i) => (
             <li
               key={r.symbol}
               id={`${listId}-${i}`}
               role="option"
               aria-selected={i === active}
-              className={`px-3 py-2 cursor-pointer hover:bg-gray-100 ${i === active ? "bg-gray-100" : ""}`}
+              className={`cursor-pointer px-4 py-3 hover:bg-blue-50 ${i === active ? "bg-blue-100" : ""}`}
               onClick={() => choose(r)}
             >
-              <div className="font-semibold">{r.symbol}</div>
-              <div className="text-sm text-gray-600">{r.name}</div>
+              <div className="font-semibold">{r.name}</div>
+              <div className="text-gray-600">{r.symbol} · {r.exchange}</div>
             </li>
           ))}
         </ul>
       )}
 
-      {status === "loading" && <div className="absolute right-3 top-3 text-sm">…</div>}
+      {status === "loading" && <p className="mt-2 text-gray-600">Searching…</p>}
       {status === "done" && results.length === 0 && (
-        <p className="mt-1 text-sm text-gray-600">No stocks found for “{term}”.</p>
+        <p className="mt-2 text-gray-700">No stocks found for “{term}”.</p>
       )}
       {status === "error" && (
-        <p role="alert" className="mt-1 text-sm text-red-700">Search isn't working right now. Please try again.</p>
+        <p role="alert" className="mt-2 text-red-700">Search isn't working right now. Please try again.</p>
       )}
     </div>
   );
