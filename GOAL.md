@@ -85,16 +85,16 @@ Never push to `main` or merge; Jenni approves. If a PR is waiting, branch the ne
 - [x] Login and Register match the simpler app; Register says when to check email
 
 ### PR 3: Alert engine (server)
-- [ ] `supabase/migrations/001_alerts.sql`:
+- [x] `supabase/migrations/001_alerts.sql`:
   - `alerts`: user, watchlist item (deleted with it), ticker, original text, rule JSON, status `active`/`sent`/`paused`, `armed`, last checked date, sent time
   - `alert_events`: unique on alert + price date, with delivery status
   - `job_runs`: time and result of each daily run
   - Row-level security: users read and delete only their own alerts; only the server creates or updates them
-- [ ] `server/src/alerts/`: `rules.ts` (Zod schema), `describe.ts` (rule to English), `evaluate.ts` (pure function), `parse.ts` (Claude), `routes.ts`
-- [ ] `parse.ts`: `messages.parse` with `zodOutputFormat`, model `claude-opus-5-6`, low effort. Refusals, schema failures and timeouts become a friendly "please rephrase"
-- [ ] Routes, all requiring login: preview, create, list, turn back on, delete. Server re-validates rules, checks the stock belongs to the user, limits text to 300 characters and active alerts to 20 per user
-- [ ] Tests: every rule type, reversals, already-true, flat days, holidays, missing data, missed runs
-- [ ] At least 25 realistic phrasings, including both of Mom's examples, misspellings and unsupported requests, in a script run on demand (uses API credit, so not in CI)
+- [x] `server/src/alerts/`: `rules.ts` (Zod schema), `describe.ts` (rule to English), `evaluate.ts` (pure function), `parse.ts` (Claude), `routes.ts`
+- [x] `parse.ts`: `messages.parse` with `zodOutputFormat`, model `claude-opus-5-6`, low effort. Refusals, schema failures and timeouts become a friendly "please rephrase"
+- [x] Routes, all requiring login: preview, create, list, turn back on, delete. Server re-validates rules, checks the stock belongs to the user, limits text to 300 characters and active alerts to 20 per user
+- [x] Tests: every rule type, reversals, already-true, flat days, holidays, missing data, missed runs
+- [x] At least 25 realistic phrasings, including both of Mom's examples, misspellings and unsupported requests, in a script run on demand (uses API credit, so not in CI)
 
 ### PR 4: Alert screen
 - [ ] **Email me when…** panel: text box, clickable examples, preview, confirm or change
@@ -138,7 +138,7 @@ All of these are true and were actually checked, not assumed:
 - [ ] Add, note and remove a stock work by mouse, keyboard and phone-width screen; duplicates are refused kindly
 - [ ] With the API down, pages show a clear message and never $0.00 or −100%
 - [ ] *"please email me when the stock stops dropping in price at least two days in a row"* and *"please email me when this stock starts going up"* both produce a correct confirmation and a saved alert
-- [ ] All unsupported phrasings are declined without saving, and at least 95% of supported ones produce the expected rule
+- [x] All unsupported phrasings are declined without saving, and at least 95% of supported ones produce the expected rule
 - [ ] An unclear request gets a helpful reply and saves nothing
 - [ ] A matching alert sends exactly one real email, turns to **Sent**, and doesn't send again when the job reruns
 - [ ] **Turn back on** makes it watch again
@@ -155,6 +155,8 @@ All of these are true and were actually checked, not assumed:
 5. Never delete existing data, commit secrets, email anyone but Jenni's test account, or add features not listed here.
 
 **Blocked / notes:**
+- Phrasing check (`npm run alerts:phrases` in `server/`): 24/24 supported understood, 9/9 others declined.
+- Yahoo leaves a day's close empty for hours after the market shuts; `alerts/bars.ts` uses the final price from its metadata.
 - Use Node 22 (`nvm use`); Vite and the Yahoo library don't support Node 20.9.
 - Don't run `npm ci --dry-run`: it deletes `node_modules` in this npm version.
 
