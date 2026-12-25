@@ -6,10 +6,11 @@ import { useAlerts } from "../hooks/useAlerts";
 import { useWatchlist, type WatchlistEntry } from "../hooks/useWatchlist";
 import { formatDateTime } from "../lib/utils";
 
-type SortKey = "name" | "price" | "today" | "added" | "change";
+type SortKey = "ticker" | "name" | "price" | "today" | "added" | "change";
 interface Sort { key: SortKey; descending: boolean }
 
 const SORT_VALUES: Record<SortKey, (e: WatchlistEntry) => string | number | null> = {
+  ticker: (e) => e.ticker,
   name: (e) => (e.name || e.ticker).toLowerCase(),
   price: (e) => e.quote?.lastPrice ?? null,
   today: (e) => e.quote?.regularMarketChangePercent ?? null,
@@ -33,7 +34,7 @@ function SortHeader({ label, column, sort, onSort, className = "", left = false 
   const active = sort.key === column;
   const Icon = active && !sort.descending ? ChevronUp : ChevronDown;
   return (
-    <th scope="col" aria-sort={active ? (sort.descending ? "descending" : "ascending") : "none"} className={`font-medium ${left ? "text-left" : "text-right"} ${className}`}>
+    <th scope="col" aria-sort={active ? (sort.descending ? "descending" : "ascending") : "none"} className={`pb-2 font-semibold ${left ? "text-left" : "text-right"} ${className}`}>
       <button onClick={() => onSort(column)} className={`inline-flex min-h-11 items-center gap-1 whitespace-nowrap hover:text-ink ${active ? "text-ink" : ""}`}>
         {label}
         <Icon className={`h-4 w-4 ${active ? "" : "opacity-40"}`} aria-hidden="true" />
@@ -48,9 +49,9 @@ export default function Watchlist() {
   const [sort, setSort] = useState<Sort>({ key: "change", descending: true });
   const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
 
-  // Names start A to Z; numbers and dates start with the biggest or newest.
+  // Symbols and names start A to Z; numbers and dates start with the biggest or newest.
   const changeSort = (key: SortKey) =>
-    setSort((prev) => ({ key, descending: prev.key === key ? !prev.descending : key !== "name" }));
+    setSort((prev) => ({ key, descending: prev.key === key ? !prev.descending : key !== "name" && key !== "ticker" }));
 
   const addStock = async (stock: { symbol: string; name: string }) => {
     setMessage({ text: `Adding ${stock.name}…`, ok: true });
@@ -68,9 +69,9 @@ export default function Watchlist() {
   const header = { sort, onSort: changeSort };
 
   return (
-    <main className="mx-auto max-w-6xl px-4 pt-10 pb-32 sm:px-6">
+    <main className="mx-auto max-w-7xl px-4 pt-10 pb-32 sm:px-6">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
-        <h1 className="text-3xl font-semibold tracking-tight">Watchlist</h1>
+        <h1 className="text-4xl font-bold tracking-tight">Watchlist</h1>
         {status === "ready" && (
           <div className="w-full sm:w-96"><StockSearch onSelect={(stock) => void addStock(stock)} /></div>
         )}
@@ -81,42 +82,44 @@ export default function Watchlist() {
       {status === "loading" && <p className="py-16 text-center text-muted">Loading your watchlist…</p>}
 
       {status === "error" && (
-        <div role="alert" className="rounded-2xl bg-wash px-6 py-12 text-center">
+        <div role="alert" className="card px-6 py-12 text-center">
           <p className="mb-4">We couldn't load your watchlist. Please check your internet connection.</p>
           <button onClick={retry} className="btn-primary">Try again</button>
         </div>
       )}
 
       {status === "ready" && pricesFailed && (
-        <div role="alert" className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-amber-50 px-6 py-4">
+        <div role="alert" className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-[#fff1c2] px-6 py-4">
           <p>We can't get the latest prices right now. Your stocks are safe.</p>
           <button onClick={retry} className="btn-primary">Try again</button>
         </div>
       )}
 
       {status === "ready" && entries.length > 0 && alerts.status === "error" && (
-        <div role="alert" className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-amber-50 px-6 py-4">
+        <div role="alert" className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-[#fff1c2] px-6 py-4">
           <p>We can't show your email alerts right now.</p>
           <button onClick={alerts.retry} className="btn-primary">Try again</button>
         </div>
       )}
 
       {status === "ready" && entries.length === 0 && (
-        <div className="rounded-2xl bg-wash px-6 py-16 text-center">
+        <div className="card px-6 py-16 text-center">
           <p className="text-xl font-semibold">Your watchlist is empty</p>
           <p className="mt-1 text-muted">Search for a company above to add your first stock.</p>
         </div>
       )}
 
       {status === "ready" && entries.length > 0 && (
+        <div className="card p-2 sm:p-4">
         <table className="w-full">
-          <thead className="border-b border-line text-muted">
+          <thead className="text-muted">
             <tr>
-              <SortHeader {...header} label="Stock" column="name" left className="lg:pl-3" />
-              <th scope="col" className="hidden px-3 text-left font-medium whitespace-nowrap xl:table-cell">Past month</th>
-              <SortHeader {...header} label="Price" column="price" className="lg:px-3" />
+              <SortHeader {...header} label="Ticker" column="ticker" left className="pl-2 sm:pl-3" />
+              <SortHeader {...header} label="Company" column="name" left className="pl-2 sm:pl-3" />
+              <th scope="col" className="hidden px-3 pb-2 text-left font-semibold whitespace-nowrap xl:table-cell">Last 30 days</th>
+              <SortHeader {...header} label="Price" column="price" className="pr-2 sm:pr-3" />
               <SortHeader {...header} label="Today" column="today" className="hidden px-3 lg:table-cell" />
-              <SortHeader {...header} label="Added at" column="added" className="hidden px-3 lg:table-cell" />
+              <SortHeader {...header} label="Added at" column="added" className="hidden px-3 xl:table-cell" />
               <SortHeader {...header} label="Since added" column="change" className="hidden px-3 lg:table-cell" />
               <th scope="col" className="hidden lg:table-cell"><span className="sr-only">Actions</span></th>
             </tr>
@@ -131,10 +134,11 @@ export default function Watchlist() {
             />
           ))}
         </table>
+        </div>
       )}
 
       {status === "ready" && alerts.alerts.length > 0 && (
-        <p className="mt-6 text-muted">
+        <p className="mt-6 px-2 text-muted">
           Alerts go to <strong className="font-semibold text-ink">{alerts.email}</strong>. We check prices each weekday after the market closes.
           {alerts.lastCheckedAt && <> Last checked {formatDateTime(alerts.lastCheckedAt)}.</>}
         </p>
