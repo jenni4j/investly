@@ -39,10 +39,10 @@ export default function Register() {
       <form className="space-y-4" onSubmit={handleSubmit}>
         <TextField label="Email" type="email" autoComplete="email" value={email} onChange={setEmail} />
         <TextField label="Password" type="password" autoComplete="new-password" value={password} onChange={setPassword} />
-        {error && <p role="alert" className="text-red-700">{error}</p>}
+        {error && <p role="alert" className="text-down">{error}</p>}
         <button className="btn-primary w-full" disabled={busy}>{busy ? "Creating…" : "Create account"}</button>
       </form>
-      <p className="mt-6 text-center"><Link to="/login" className="text-blue-800 underline">I already have an account</Link></p>
+      <p className="mt-6 text-center"><Link to="/login" className="link">I already have an account</Link></p>
     </AuthLayout>
   );
 }

@@ -1,4 +1,5 @@
 import { useEffect, useId, useState } from "react";
+import { Search } from "lucide-react";
 import { BASE_URL } from "../lib/api";
 
 interface Result {
@@ -87,9 +88,10 @@ export default function StockSearch({ onSelect }: { onSelect: (r: Result) => voi
 
   return (
     <div className="relative w-full">
+      <Search className="pointer-events-none absolute top-3.5 left-4 h-5 w-5 text-muted" aria-hidden="true" />
       <input
-        className="field"
-        placeholder="Type a company name, like Apple"
+        className="field rounded-full pl-12"
+        placeholder="Add a stock, like Apple"
         aria-label="Search for a stock by company name or symbol"
         role="combobox"
         aria-expanded={results.length > 0}
@@ -103,29 +105,29 @@ export default function StockSearch({ onSelect }: { onSelect: (r: Result) => voi
       />
 
       {results.length > 0 && (
-        <ul id={listId} role="listbox" className="absolute z-20 mt-1 max-h-96 w-full overflow-y-auto rounded-lg border border-gray-400 bg-white shadow-lg">
+        <ul id={listId} role="listbox" className="absolute z-20 mt-1 max-h-96 w-full overflow-y-auto rounded-2xl border border-line bg-white p-2 shadow-xl">
           {results.map((r, i) => (
             <li
               key={r.symbol}
               id={`${listId}-${i}`}
               role="option"
               aria-selected={i === active}
-              className={`cursor-pointer px-4 py-3 hover:bg-blue-50 ${i === active ? "bg-blue-100" : ""}`}
+              className={`cursor-pointer rounded-xl px-4 py-3 hover:bg-wash ${i === active ? "bg-wash" : ""}`}
               onClick={() => choose(r)}
             >
               <div className="font-semibold">{r.name}</div>
-              <div className="text-gray-600">{r.symbol} · {r.exchange}</div>
+              <div className="text-muted">{r.symbol} · {r.exchange}</div>
             </li>
           ))}
         </ul>
       )}
 
-      {status === "loading" && <p className="mt-2 text-gray-600">Searching…</p>}
+      {status === "loading" && <p className="mt-2 text-muted">Searching…</p>}
       {status === "done" && results.length === 0 && (
-        <p className="mt-2 text-gray-700">No stocks found for “{term}”.</p>
+        <p className="mt-2 text-muted">No stocks found for “{term}”.</p>
       )}
       {status === "error" && (
-        <p role="alert" className="mt-2 text-red-700">Search isn't working right now. Please try again.</p>
+        <p role="alert" className="mt-2 text-down">Search isn't working right now. Please try again.</p>
       )}
     </div>
   );

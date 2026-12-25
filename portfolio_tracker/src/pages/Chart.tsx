@@ -209,10 +209,10 @@ export default function Charts() {
 
   if (!symbol) {
     return (
-      <main className="mx-auto max-w-4xl px-4 pt-8 pb-32">
-        <h1 className="mb-6 text-3xl font-bold">Charts</h1>
+      <main className="mx-auto max-w-6xl px-4 pt-10 pb-32 sm:px-6">
+        <h1 className="mb-6 text-3xl font-semibold tracking-tight">Charts</h1>
         <section className="card p-5">
-          <h2 className="mb-2 text-lg font-bold">Which stock would you like to see?</h2>
+          <h2 className="mb-2 text-lg font-semibold">Which stock would you like to see?</h2>
           <StockSearch onSelect={(r) => navigate(`/charts/${encodeURIComponent(r.symbol)}`, { state: { name: r.name } })} />
         </section>
       </main>
@@ -220,14 +220,14 @@ export default function Charts() {
   }
 
   return (
-    <main className="mx-auto max-w-4xl px-4 pt-6 pb-32">
-      <Link to="/watchlist" className="btn mb-6">← Back to my watchlist</Link>
+    <main className="mx-auto max-w-6xl px-4 pt-6 pb-32 sm:px-6">
+      <Link to="/watchlist" className="mb-6 inline-flex min-h-11 items-center font-medium text-muted hover:text-ink">← Back to my watchlist</Link>
 
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold">{name}</h1>
-          {name !== symbol && <p className="text-gray-600">{symbol}</p>}
-          {quote?.lastPrice && <p className="mt-2 text-2xl font-bold tabular-nums">{formatPrice(quote.lastPrice, currency)}</p>}
+          <h1 className="text-3xl font-semibold tracking-tight">{name}</h1>
+          {name !== symbol && <p className="text-muted">{symbol}</p>}
+          {quote?.lastPrice && <p className="mt-2 text-2xl font-semibold tabular-nums">{formatPrice(quote.lastPrice, currency)}</p>}
           {quote && <p><PriceChange percent={today === null ? null : today * 100} suffix="today" /></p>}
         </div>
         <div className="flex flex-col items-start gap-1">
@@ -243,7 +243,7 @@ export default function Charts() {
               key={p.value}
               onClick={() => setPeriod(p.value)}
               aria-pressed={period === p.value}
-              className={period === p.value ? "btn-primary" : "btn"}
+              className={period === p.value ? "btn-primary" : "btn bg-transparent"}
             >
               {p.label}
             </button>
@@ -257,11 +257,11 @@ export default function Charts() {
         {!loading && chartData.length > 0 && (
           <ResponsiveContainer width="100%" height={340}>
             <LineChart data={chartData} margin={{ top: 5, right: 20, left: 10, bottom: 5 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
-              <XAxis dataKey="date" tick={{ fontSize: 14, fill: "#374151" }} tickLine={false} interval={xAxisInterval} tickFormatter={formatXAxisTick} />
+              <CartesianGrid strokeDasharray="3 3" stroke="#e6e4e2" vertical={false} />
+              <XAxis dataKey="date" tick={{ fontSize: 14, fill: "#686664" }} tickLine={false} interval={xAxisInterval} tickFormatter={formatXAxisTick} />
               <YAxis
                 domain={[minClose - padding, maxClose + padding]}
-                tick={{ fontSize: 14, fill: "#374151" }}
+                tick={{ fontSize: 14, fill: "#686664" }}
                 tickLine={false}
                 axisLine={false}
                 tickFormatter={(v: number) => formatPrice(v, currency)}
@@ -271,7 +271,7 @@ export default function Charts() {
                 formatter={(value: number | undefined) => [formatPrice(value, currency), "Price"]}
                 contentStyle={{ fontSize: 16, borderRadius: 8 }}
               />
-              <Line type="monotone" dataKey="close" stroke={isUp ? "#15803d" : "#b91c1c"} strokeWidth={3} dot={false} activeDot={{ r: 5 }} />
+              <Line type="monotone" dataKey="close" stroke={isUp ? "#0b7a4b" : "#b8322a"} strokeWidth={2} dot={false} activeDot={{ r: 5 }} />
             </LineChart>
           </ResponsiveContainer>
         )}
@@ -279,13 +279,13 @@ export default function Charts() {
 
       {FEATURES.keyMetrics && (
         <section className="card mt-6 overflow-hidden">
-          <h2 className="border-b border-gray-300 px-5 py-4 text-xl font-bold">Key Metrics</h2>
+          <h2 className="border-b border-line px-5 py-4 text-xl font-semibold">Key Metrics</h2>
           {metricsLoading && <p className="px-5 py-4">Loading metrics…</p>}
           {metrics && (
             <div className="grid grid-cols-2 sm:grid-cols-4">
               {metricRows.flat().map((cell) => (
                 <div key={cell.label} className="px-5 py-3">
-                  <div className="text-gray-600">{cell.label}</div>
+                  <div className="text-muted">{cell.label}</div>
                   <div className="font-semibold">{cell.value}</div>
                 </div>
               ))}
@@ -296,22 +296,22 @@ export default function Charts() {
 
       {metrics?.description && (
         <section className="card mt-6 p-5">
-          <h2 className="mb-2 text-xl font-bold">About this company</h2>
+          <h2 className="mb-2 text-xl font-semibold">About this company</h2>
           <p>{metrics.description}</p>
         </section>
       )}
 
       {(newsLoading || news.length > 0) && (
         <section className="card mt-6 p-5">
-          <h2 className="mb-2 text-xl font-bold">Recent news</h2>
+          <h2 className="mb-2 text-xl font-semibold">Recent news</h2>
           {newsLoading && <p>Loading news…</p>}
-          <ul className="divide-y divide-gray-200">
+          <ul className="divide-y divide-line">
             {news.map((item) => (
               <li key={item.uuid} className="py-3">
-                <a href={item.link} target="_blank" rel="noopener noreferrer" className="text-lg font-semibold text-blue-800 underline decoration-blue-300 underline-offset-4 hover:decoration-blue-800">
+                <a href={item.link} target="_blank" rel="noopener noreferrer" className="font-semibold hover:underline hover:underline-offset-4">
                   {item.title}
                 </a>
-                <p className="mt-1 text-gray-600">{item.publisher} · {timeAgo(item.publishedAt)}</p>
+                <p className="mt-1 text-muted">{item.publisher} · {timeAgo(item.publishedAt)}</p>
               </li>
             ))}
           </ul>

@@ -93,10 +93,11 @@ app.get("/api/quotes", async (req, res) => {
             regularMarketChangePercent: summary.price?.regularMarketChangePercent ?? null,
             currency: summary.price?.currency ?? "USD",
             momentum: calculateMomentum(closes),
+            recentCloses: closes.slice(-22),
           };
         } catch (err) {
           console.error(`quote failed for ${ticker}`, err instanceof Error ? err.message : err);
-          return { ticker, name: ticker, description: "", industry: "Unknown", lastPrice: null, regularMarketChangePercent: null, currency: "USD", momentum: null };
+          return { ticker, name: ticker, description: "", industry: "Unknown", lastPrice: null, regularMarketChangePercent: null, currency: "USD", momentum: null, recentCloses: [] };
         }
       })
     );
