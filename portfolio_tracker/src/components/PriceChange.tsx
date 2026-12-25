@@ -1,17 +1,27 @@
 import { formatPercent } from "../lib/utils";
 
-/** Says "Up" or "Down" and shows an arrow, so the meaning never depends on colour alone. */
-export default function PriceChange({ percent, suffix }: { percent: number | null; suffix: string }) {
-  if (percent === null) return <span className="text-gray-600">Change {suffix}: not available</span>;
+interface PriceChangeProps {
+  percent: number | null;
+  /** Spells the change out, e.g. "Up 1.40% today". Without it, shows just the arrow and number. */
+  suffix?: string;
+}
+
+/** Always has an arrow, and says "up" or "down" to screen readers, so the meaning never depends on colour alone. */
+export default function PriceChange({ percent, suffix }: PriceChangeProps) {
+  if (percent === null) return <span className="text-muted">{suffix ? `Change ${suffix}: not available` : "—"}</span>;
 
   const rounded = Math.round(percent * 100) / 100;
-  if (rounded === 0) return <span className="text-gray-700">No change {suffix}</span>;
+  if (rounded === 0) return <span className="text-muted">{suffix ? `No change ${suffix}` : "0.00%"}</span>;
 
   const up = rounded > 0;
   return (
-    <span className={up ? "text-green-800" : "text-red-700"}>
-      <span aria-hidden="true">{up ? "▲" : "▼"} </span>
-      <span className="font-semibold">{up ? "Up" : "Down"} {formatPercent(Math.abs(rounded)).slice(1)}</span> {suffix}
+    <span className={`whitespace-nowrap tabular-nums ${up ? "text-up" : "text-down"}`}>
+      <span aria-hidden="true" className="text-[0.7em]">{up ? "▲" : "▼"} </span>
+      <span className="font-medium">
+        <span className={suffix ? "" : "sr-only"}>{up ? "Up " : "Down "}</span>
+        {formatPercent(Math.abs(rounded)).slice(1)}
+      </span>
+      {suffix && ` ${suffix}`}
     </span>
   );
 }

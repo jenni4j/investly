@@ -61,7 +61,7 @@ export default function ResetPassword() {
       <form className="space-y-4" onSubmit={handleSubmit}>
         <TextField label="New password" type="password" autoComplete="new-password" value={password} onChange={setPassword} />
         <TextField label="Type it again" type="password" autoComplete="new-password" value={confirm} onChange={setConfirm} />
-        {error && <p role="alert" className="text-red-700">{error}</p>}
+        {error && <p role="alert" className="text-down">{error}</p>}
         <button className="btn-primary w-full">Save new password</button>
       </form>
     </AuthLayout>

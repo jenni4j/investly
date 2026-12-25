@@ -14,24 +14,22 @@ export default function Navbar() {
   const { logout } = useAuth();
 
   return (
-    <nav className="border-b border-gray-300 bg-white">
-      <div className="mx-auto flex max-w-4xl flex-wrap items-center gap-x-1 px-4 sm:gap-x-3">
-        <span className="mr-4 hidden text-xl font-bold sm:block">Investly</span>
+    <nav className="border-b border-line bg-white">
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 px-4 sm:px-6">
+        <span className="mr-4 hidden text-xl font-semibold tracking-tight sm:block">Investly</span>
         {TABS.map((tab) => (
           <NavLink
             key={tab.path}
             to={tab.path}
             end={tab.path === "/"}
             className={({ isActive }) =>
-              `border-b-4 px-3 py-4 text-lg hover:bg-gray-100 ${
-                isActive ? "border-blue-700 font-bold text-gray-900" : "border-transparent font-medium text-gray-700"
-              }`
+              `border-b-2 py-5 font-medium transition-colors hover:text-ink ${isActive ? "border-ink text-ink" : "border-transparent text-muted"}`
             }
           >
             {tab.label}
           </NavLink>
         ))}
-        <button onClick={() => void logout()} className="ml-auto px-3 py-4 text-lg font-medium text-gray-700 hover:bg-gray-100">
+        <button onClick={() => void logout()} className="ml-auto py-5 font-medium text-muted transition-colors hover:text-ink">
           Log out
         </button>
       </div>
