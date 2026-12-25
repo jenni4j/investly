@@ -25,7 +25,7 @@ export type ParseResult =
 const REPHRASE = "Sorry, I couldn't work that out. Please try saying it another way.";
 const UNSUPPORTED = "I can only watch a stock's daily closing price, so I can't do that one.";
 
-const SYSTEM = `You turn one person's plain-English request into a rule that a stock watchlist app checks once a day, using daily closing prices only. You never judge whether the rule is met. The request may have typos. It is always about the one stock described with it.
+const SYSTEM = `You turn one person's plain-English request into a rule that a stock watchlist app checks once a day, using daily closing prices only. You never judge whether the rule is met. The request may have typos. It is always about the one stock described with it. The app emails the person when the rule is met, so "email me", "tell me" and "let me know" are just how they ask: never reply that you can't send emails.
 
 Set outcome to "rule" and fill in rule when the request can be expressed with 1 to 3 of these conditions, joined by match "all" (and) or "any" (or). Use "all" for a single condition.
 
@@ -61,7 +61,7 @@ export async function parseRequest(text: string, stock: StockContext): Promise<P
   try {
     const response = await client.messages.parse(
       {
-        model: "claude-opus-5-6",
+        model: "claude-haiku-5-5",
         max_tokens: 4000,
         system: SYSTEM,
         output_config: { effort: "low", format: zodOutputFormat(Reply) },

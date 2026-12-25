@@ -90,7 +90,7 @@ Never push to `main` or merge; Jenni approves. If a PR is waiting, branch the ne
   - `job_runs`: time and result of each daily run
   - Row-level security: users read and delete only their own alerts; only the server creates or updates them
 - [x] `server/src/alerts/`: `rules.ts` (Zod schema), `describe.ts` (rule to English), `evaluate.ts` (pure function), `parse.ts` (Claude), `routes.ts`
-- [x] `parse.ts`: `messages.parse` with `zodOutputFormat`, model `claude-opus-5-6`, low effort. Refusals, schema failures and timeouts become a friendly "please rephrase"
+- [x] `parse.ts`: `messages.parse` with `zodOutputFormat`, model `claude-haiku-5-5`, low effort (first built on Opus 5.6). Refusals, schema failures and timeouts become a friendly "please rephrase"
 - [x] Routes, all requiring login: preview, create, list, turn back on, delete. Server re-validates rules, checks the stock belongs to the user, limits text to 300 characters and active alerts to 20 per user
 - [x] Tests: every rule type, reversals, already-true, flat days, holidays, missing data, missed runs
 - [x] At least 25 realistic phrasings, including both of Mom's examples, misspellings and unsupported requests, in a script run on demand (uses API credit, so not in CI)
@@ -127,7 +127,7 @@ Never push to `main` or merge; Jenni approves. If a PR is waiting, branch the ne
 
 Keys go in `server/.env` locally and in the Vercel **server** project; redeploy after adding them. Never paste them in chat or commit them. The service role key bypasses database security, so it must never have a `VITE_` name.
 
-**Cost:** Resend's free tier (100 emails/day) and Vercel's daily schedule are enough. Reading each typed request costs roughly 1–2 cents of Anthropic credit; daily checks use no AI. Opus 5.6 requires Anthropic's 30-day data retention.
+**Cost:** Resend's free tier (100 emails/day) and Vercel's daily schedule are enough. Reading each typed request costs about 0.03 cents of Anthropic credit (measured, Haiku 5.5); daily checks use no AI.
 
 ## Done means
 
@@ -154,11 +154,12 @@ All of these are true and were actually checked, not assumed:
 5. Never delete existing data, commit secrets, email anyone but Jenni's test account, or add features not listed here.
 
 **Blocked / notes:**
-- **Waiting on Jenni:** J1 (no PR can be opened yet), J2 and J3 (alerts against the real database), J4 and J5 (real emails), J6.
-- All six branches are pushed, each built on the one before: `foundation-and-reliability`, `watchlist-first-design`, `alert-engine`, `alert-screen`, `daily-check-and-email`, `docs-and-finish`. Open and merge the PRs in that order, with merge commits.
+- **Waiting on Jenni:** reviewing and merging the PRs, J2 and J3 (alerts against the real database), J4 and J5 (real emails), J6.
+- The PRs are open, each built on the one before: `foundation-and-reliability`, `watchlist-first-design`, `alert-engine`, `alert-screen`, `daily-check-and-email`, `docs-and-finish`, `cheaper-alert-model`. Merge in that order with merge commits, and delete each branch after merging so the next PR points at `main`.
+- The "Workers Builds: investly" (Cloudflare) check was already failing on `main` before this work. The site runs on Vercel.
 - Browser checks so far used live prices but a stand-in for Supabase, and a stand-in for the alerts API. Repeat them with a real test account after J2 and J3. `alerts/store.ts` hasn't run against a real database yet.
 - J2 must be done before PR 4 goes live, or the watchlist shows "We can't show your email alerts right now".
-- Phrasing check (`npm run alerts:phrases` in `server/`): 24/24 supported understood, 9/9 others declined.
+- Phrasing check (`npm run alerts:phrases` in `server/`): Haiku 5.5 understood 33/34 supported requests in each of three runs, Opus 5.6 34/34 in one; both declined 12/12 others. Haiku reads "the day it goes up 4%" as 4% from now, not within one day; the confirmation shows this. Opus costs about 40 times more.
 - Yahoo leaves a day's close empty for hours after the market shuts; `alerts/bars.ts` uses the final price from its metadata.
 - Use Node 22 (`nvm use`); Vite and the Yahoo library don't support Node 20.9.
 - Don't run `npm ci --dry-run`: it deletes `node_modules` in this npm version.
