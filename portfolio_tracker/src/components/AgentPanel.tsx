@@ -132,7 +132,7 @@ export default function AgentPanel() {
       {/* Toggle button */}
       <button
         onClick={() => setOpen(!open)}
-        className="flex min-h-14 items-center gap-2 rounded-md bg-bar px-5 font-semibold text-white shadow-lg transition-colors hover:bg-accent"
+        className="flex min-h-14 items-center gap-2 rounded-md bg-button px-5 font-semibold text-white shadow-lg transition-colors hover:bg-gray-700"
       >
         {open ? <X className="w-5 h-5" aria-hidden="true" /> : <MessageSquare className="w-5 h-5" aria-hidden="true" />}
         {open ? "Close" : "Ask Benji"}
