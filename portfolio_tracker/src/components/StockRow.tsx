@@ -73,10 +73,10 @@ export default function StockRow({ entry, onRemove, onSaveNote }: StockRowProps)
     <tbody aria-label={name} className="group border-t border-line">
       <tr>
         <td className={`${shade} py-3 pl-2 sm:pl-5`}>
-          <Link {...chart} className="inline-block hover:opacity-80"><TickerTag ticker={entry.ticker} /></Link>
+          <Link {...chart} className="inline-block hover:text-accent"><TickerTag ticker={entry.ticker} /></Link>
         </td>
         <td className={`${shade} px-2 py-3 sm:px-3`}>
-          <Link {...chart} className="font-medium hover:underline hover:underline-offset-4">{name}</Link>
+          <Link {...chart} className="font-medium hover:text-accent">{name}</Link>
         </td>
         <td className={`${shade} hidden px-3 py-3 lg:table-cell`}><Sparkline values={quote?.recentCloses ?? []} /></td>
         <td className={`${shade} py-3 pr-2 text-right sm:pr-3 tabular-nums`}>

@@ -4,18 +4,20 @@
   --font-sans: "IBM Plex Sans Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
 
   /* Colour scheme: change these to restyle the whole app. */
-  --color-bar: #14284b;
-  --color-accent: #1f4b8f;
-  --color-accent-soft: #dfe8f5;
-  --color-ink: #17243a;
-  --color-muted: #55617a;
-  --color-line: #d9dfe8;
-  --color-wash: #f0f3f8;
-  --color-hover: #e3eaf4;
-  --color-page: #f5f7fa;
+  --color-page: #f7f7f7;
+  --color-head: #e9ecf1;
+  --color-wash: #f4f6f9;
+  --color-hover: #eaf1ff;
+  --color-line: #e5e7eb;
+  --color-ink: #111827;
+  --color-muted: #4b5563;
+  --color-button: #030712;
+  --color-accent: #1d4ed8;
+  --color-accent-soft: #eef4ff;
 
-  --color-up: #08704a;
-  --color-down: #b3283d;
+  --color-up: #157038;
+  --color-down: #c01c1c;
+  --color-down-soft: #ffeaea;
 }
 
 html, body {
@@ -44,7 +46,7 @@ button:not(:disabled) {
     @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-wash px-5 py-2 font-semibold whitespace-nowrap text-ink transition-colors hover:bg-line disabled:opacity-50;
   }
   .btn-primary {
-    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-accent px-5 py-2 font-semibold whitespace-nowrap text-white transition-colors hover:bg-bar disabled:opacity-50;
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-button px-5 py-2 font-semibold whitespace-nowrap text-white transition-colors hover:bg-gray-700 disabled:opacity-50;
   }
   .btn-icon {
     @apply inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-muted transition-colors hover:bg-accent-soft hover:text-accent disabled:opacity-50;
