@@ -3,6 +3,7 @@ import express from "express";
 import cors from "cors";
 import YahooFinance from "yahoo-finance2";
 import Anthropic from "@anthropic-ai/sdk";
+import { cronHandler } from "./alerts/cron.js";
 import { alertRoutes } from "./alerts/routes.js";
 import { getUser, makeSupabaseClient, requireUser } from "./auth.js";
 import { PORTFOLIOS_ENABLED } from "./features.js";
@@ -15,6 +16,7 @@ const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 app.use(cors());
 app.use(express.json());
 app.use("/api/alerts", alertRoutes);
+app.get("/api/cron/check-alerts", cronHandler);
 
 type MomentumStatus = "positive" | "neutral" | "negative";
 

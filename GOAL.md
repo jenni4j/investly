@@ -103,12 +103,12 @@ Never push to `main` or merge; Jenni approves. If a PR is waiting, branch the ne
 - [x] Removing a stock with alerts warns that they go too
 
 ### PR 5: Daily check and email
-- [ ] `GET /api/cron/check-alerts`, rejected without `CRON_SECRET`; scheduled in `server/vercel.json` as `0 22 * * 1-5` UTC (after the US close all year; free plan runs it within that hour)
-- [ ] Fetch each ticker once, evaluate, send through Resend, record in `alert_events`
-- [ ] No duplicates: unique event row plus a Resend idempotency key. Failed sends are retried, then picked up the next run; an alert becomes **Sent** only after Resend accepts it
-- [ ] Email: large plain text with stock, what happened, recent closes, her original words and a link to the app; "for information, not financial advice"
-- [ ] Commands for a dry run and for a single test email
-- [ ] Tests: wrong secret, running twice, failed email, one bad ticker not blocking others
+- [x] `GET /api/cron/check-alerts`, rejected without `CRON_SECRET`; scheduled in `server/vercel.json` as `0 22 * * 1-5` UTC (after the US close all year; free plan runs it within that hour)
+- [x] Fetch each ticker once, evaluate, send through Resend, record in `alert_events`
+- [x] No duplicates: unique event row plus a Resend idempotency key. Failed sends are retried, then picked up the next run; an alert becomes **Sent** only after Resend accepts it
+- [x] Email: large plain text with stock, what happened, recent closes, her original words and a link to the app; "for information, not financial advice"
+- [x] Commands for a dry run and for a single test email
+- [x] Tests: wrong secret, running twice, failed email, one bad ticker not blocking others
 
 ### PR 6: Finish
 - [ ] README updated: features, correct setup, environment variables, how to unhide tabs
