@@ -9,14 +9,14 @@
 <div align="center">
   <h3 align="center">Investly</h3>
   <p align="center">
-    Your personal investing dashboard
+    Your stock watchlist, with email alerts in plain English
     <br />
     <br />
     <a href="https://investly.dev">View Live</a>
     &middot;
-    <a href="https://github.com/jenni4j/portfolio_tracker/issues/new?labels=bug">Report Bug</a>
+    <a href="https://github.com/jenni4j/investly/issues/new?labels=bug">Report Bug</a>
     &middot;
-    <a href="https://github.com/jenni4j/portfolio_tracker/issues/new?labels=enhancement">Request Feature</a>
+    <a href="https://github.com/jenni4j/investly/issues/new?labels=enhancement">Request Feature</a>
   </p>
 </div>
 
@@ -50,14 +50,17 @@
 
 <img width="1392" height="761" alt="Investly screenshot" src="https://github.com/user-attachments/assets/6d97f616-2830-4215-8ca1-a72da70abbbb" />
 
-Investly is a personal investing dashboard that brings together your portfolios, watchlist, stock charts, and an AI assistant in one place.
+Investly is a simple stock watchlist that emails you when something you care about happens. You describe it in your own words, such as *"email me when this stock stops dropping at least two days in a row"*, and the app does the rest.
 
 Key features:
-* **Home dashboard** — live snapshot of S&P 500, NASDAQ, Dow Jones, and Russell 2000, alongside your portfolio value and watchlist at a glance
-* **Portfolio tracking** — track holdings across multiple portfolios with cost basis, current value, P&L ($), and return (%) per position
-* **Watchlist** — monitor stocks you're watching and see how they've moved since you added them
-* **Charts & metrics** — price history (1D to 5Y) and key financials (P/E, EPS, market cap, beta, revenue, margins, and more) for any stock
-* **Benji** — an AI investing assistant powered by Claude that can answer questions about your holdings, look up any stock, and add entries to your portfolio or watchlist by chat
+* **Watchlist**: see each stock's price, today's change and how it has moved since you added it, with room for notes
+* **Email alerts in plain English**: Claude turns your sentence into a rule, the app reads it back for you to confirm, and ordinary code checks it after each market close
+* **Charts**: price history from 1 day to 5 years, company background and recent news
+* **Benji**: an assistant powered by Claude that answers questions about your stocks
+
+Portfolios, the home dashboard and the industry breakdown are still in the code but hidden. See [Bringing hidden pages back](#bringing-hidden-pages-back).
+
+New user? Read the [one-page guide](docs/guide-for-mom.md).
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -80,56 +83,53 @@ Key features:
 <!-- GETTING STARTED -->
 ## Getting Started
 
-The project has two parts: a Vite + React frontend (`portfolio_tracker/`) and an Express API server (`server/`).
+The project has two parts: a Vite + React client (`portfolio_tracker/`) and an Express API (`portfolio_tracker/server/`). They deploy to Vercel as separate projects.
 
 ### Prerequisites
 
-* Node.js 18+
-* A [Supabase](https://supabase.com) project with `portfolios`, `stocks`, and `watchlist` tables
-* An [Anthropic API key](https://console.anthropic.com) for the Benji assistant
+* Node.js 22 (`nvm use` picks it up from `.nvmrc`)
+* A [Supabase](https://supabase.com) project with `portfolios`, `stocks` and `watchlist` tables
+* An [Anthropic API key](https://platform.claude.com)
+* A [Resend](https://resend.com) account with a verified domain, for alert emails
 
 ### Installation
 
-1. Clone the repo
+1. Clone the repo and install both parts
    ```sh
-   git clone https://github.com/jenni4j/portfolio_tracker.git
-   cd portfolio_tracker
-   ```
-
-2. Install frontend dependencies
-   ```sh
-   cd portfolio_tracker
+   git clone https://github.com/jenni4j/investly.git
+   cd investly/portfolio_tracker
    npm install
+   (cd server && npm install)
    ```
 
-3. Install server dependencies
+2. Run `portfolio_tracker/supabase/migrations/001_alerts.sql` in the Supabase SQL editor
+
+3. Create `portfolio_tracker/.env.local` for the client
    ```sh
-   cd ../server
-   npm install
+   VITE_SUPABASE_URL=https://your-project.supabase.co
+   VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
+   VITE_API_URL=http://localhost:3001
    ```
 
-4. Create `server/.env` with your credentials
+4. Copy `server/.env.example` to `server/.env` and fill it in. Add the same values to the Vercel server project. The service role key bypasses database security, so it must stay on the server.
+
+5. Start the API and the client in two terminals
    ```sh
-   ANTHROPIC_API_KEY=your_anthropic_api_key
-   SUPABASE_URL=https://your-project.supabase.co
-   SUPABASE_ANON_KEY=your_supabase_anon_key
+   cd portfolio_tracker/server && npm run dev
    ```
-
-5. Create `portfolio_tracker/src/lib/supabaseClient.ts` with your Supabase config
-   ```ts
-   import { createClient } from "@supabase/supabase-js";
-   export const supabase = createClient("YOUR_SUPABASE_URL", "YOUR_SUPABASE_ANON_KEY");
-   ```
-
-6. Start the server
-   ```sh
-   cd server && npm run dev
-   ```
-
-7. Start the frontend (in a new terminal)
    ```sh
    cd portfolio_tracker && npm run dev
    ```
+
+### Checks
+
+| Where | Command | What it does |
+|---|---|---|
+| client | `npm run lint`, `npm run build` | Lint, typecheck and build |
+| server | `npm run typecheck`, `npm test` | Typecheck and tests |
+| server | `npm run alerts:phrases` | Checks how real requests are understood (uses API credit) |
+| server | `npm run alerts:check -- --dry-run` | Shows which alerts would be sent, without sending or saving |
+| server | `npm run alerts:test-email -- you@example.com` | Sends one sample email |
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -138,18 +138,18 @@ The project has two parts: a Vite + React frontend (`portfolio_tracker/`) and an
 <!-- USAGE -->
 ## Usage
 
-**Dashboard** — after logging in you land on the home page, which shows live index quotes and a snapshot of your portfolio and watchlist.
+The [guide](docs/guide-for-mom.md) covers everyday use.
 
-**Portfolio** — navigate to Portfolios to see all holdings with full P&L detail. Use the `+ Add` button to add a position manually, or ask Benji to add it for you.
+### How alerts work
 
-**Watchlist** — navigate to Watchlist to track stocks without committing. Each entry shows how the price has moved since you added it.
+1. `server/src/alerts/parse.ts` asks Claude to turn the request into a fixed rule, a question, or a polite no.
+2. `describe.ts` writes the confirmation from the rule itself, so what you confirm is what runs.
+3. Each weekday at 22:00 UTC, after the US market closes, Vercel calls `/api/cron/check-alerts`. `evaluate.ts` checks each rule against completed daily closing prices; no AI is involved.
+4. When a condition newly becomes true, Resend sends one email to the account's address and the alert is marked as sent. Each run is logged in the `job_runs` table.
 
-**Charts** — search any ticker on the Charts page to see price history and key financial metrics. Use the `+ Watchlist` button to add directly from the chart view.
+### Bringing hidden pages back
 
-**Benji** — click the floating button in the bottom-right corner on any page. You can ask questions like:
-- *"How is my portfolio doing?"*
-- *"What's Apple's P/E ratio?"*
-- *"Add 10 shares of NVDA at $120 to my main portfolio."*
+Set the page to `true` in `src/config/features.ts`. For portfolios, also set `PORTFOLIOS_ENABLED` in `server/src/features.ts` so Benji can use them.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -158,18 +158,15 @@ The project has two parts: a Vite + React frontend (`portfolio_tracker/`) and an
 <!-- ROADMAP -->
 ## Roadmap
 
-- [x] Home dashboard with live market indices
-- [x] Portfolio tracking with P&L and return %
-- [x] Watchlist with change % since entry
-- [x] Stock charts and key financial metrics
-- [x] News headlines for held stocks and watchlist
+- [x] Watchlist with change since added
+- [x] Stock charts and company news
 - [x] Multi-currency support
-- [x] Benji — AI investing assistant
-- [ ] Explore open-source LLMs beyond Anthropic models
-- [ ] Improve mobile behavior
+- [x] Benji, the AI assistant
+- [x] Email alerts in plain English
+- [ ] Checks during market hours
 - [ ] Support for assets beyond equities (cash, crypto)
 
-See the [open issues](https://github.com/jenni4j/portfolio_tracker/issues) for a full list of proposed features and known issues.
+See the [open issues](https://github.com/jenni4j/investly/issues) for a full list of proposed features and known issues.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -180,7 +177,8 @@ See the [open issues](https://github.com/jenni4j/portfolio_tracker/issues) for a
 
 * [Yahoo Finance 2](https://github.com/gadicc/node-yahoo-finance2) — market data
 * [Supabase](https://supabase.com) — authentication and database
-* [Anthropic Claude](https://www.anthropic.com) — AI assistant (Benji)
+* [Resend](https://resend.com) — alert emails
+* [Anthropic Claude](https://www.anthropic.com) — alert requests and AI assistant (Benji)
 * [Best-README-Template](https://github.com/othneildrew/Best-README-Template)
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
@@ -188,8 +186,8 @@ See the [open issues](https://github.com/jenni4j/portfolio_tracker/issues) for a
 ---
 
 <!-- MARKDOWN LINKS & IMAGES -->
-[issues-shield]: https://img.shields.io/github/issues/jenni4j/portfolio_tracker.svg?style=for-the-badge
-[issues-url]: https://github.com/jenni4j/portfolio_tracker/issues
+[issues-shield]: https://img.shields.io/github/issues/jenni4j/investly.svg?style=for-the-badge
+[issues-url]: https://github.com/jenni4j/investly/issues
 [linkedin-shield]: https://img.shields.io/badge/-LinkedIn-black.svg?style=for-the-badge&logo=linkedin&colorB=555
 [linkedin-url]: https://linkedin.com/in/jenniferjordache
 
