@@ -1,6 +1,6 @@
 /**
  * Checks how real requests are understood: npm run alerts:phrases
- * Calls Claude for each phrase (about 1 cent each), so it isn't part of the normal tests.
+ * Calls Claude for each phrase (about 1 cent for the whole list), so it isn't part of the normal tests.
  */
 import "dotenv/config";
 import { isDeepStrictEqual } from "node:util";
@@ -41,7 +41,24 @@ const CASES: [string, Expected][] = [
   ["lowest price in three months", extreme("low", 63)],
   ["when it hits $400 or drops below $300", { any: [price("above", 400), price("below", 300)] }],
   ["when it is under $320 and starts going up", { all: [price("below", 320), streak("up", 2, true)] }],
+  ["can you send me an email if the stock goes up 2 days straight", streak("up", 2, false)],
+  ["pls email when stock recovers", streak("up", 2, true)],
+  ["I want to know when it quits falling", streak("not_down", 2, true)],
+  ["email me when the stock has stopped going down for 4 days in a row", streak("not_down", 4, true)],
+  ["alert me if it loses 8% in two weeks", pct("down", 8, "trading_days", 10)],
+  ["shoot me an email once it climbs past 375", price("above", 375)],
+  ["email me if it goes below 310 or above 390", { any: [price("below", 310), price("above", 390)] }],
+  ["when its the lowest its been in 6 months", extreme("low", 126)],
+  ["if it has dropped 20% since I added it", pct("down", 20, "since_added")],
+  ["email me the day it goes up 4% or more", pct("up", 4, "trading_days", 1)],
+  ["tell me if it returns to the price I started at", price("below", 300)],
+  ["let me know when it falls back to where it was when I put it on my list", price("below", 300)],
+  ["tell me the day it falls 6%", pct("down", 6, "trading_days", 1)],
+  ["when it gains 15%", pct("up", 15, "from_now")],
   ["email me when it's a good price", "clarify"],
+  ["when it does something interesting", "clarify"],
+  ["tell me when it pays a dividend", "unsupported"],
+  ["email me the price at 3pm every day", "unsupported"],
   ["let me know when it drops a lot", "clarify"],
   ["tell me when there is news about the company", "unsupported"],
   ["email me before the next earnings report", "unsupported"],
@@ -60,6 +77,9 @@ const toRule = (e: Exclude<Expected, string>): DraftRule =>
   "any" in e ? { match: "any", conditions: e.any } : "all" in e ? { match: "all", conditions: e.all } : { match: "all", conditions: [e] };
 
 const stock = { ticker: "AAPL", name: "Apple Inc.", currency: "USD", latestClose: 345.67, priceWhenAdded: 300 };
+/** Mom's own two sentences. These must always work, whatever the overall score. */
+const MUST_PASS = CASES.slice(0, 2).map(([text]) => text);
+const missed: string[] = [];
 const queue = [...CASES];
 const tally = { supported: [0, 0], declined: [0, 0] };
 
@@ -75,6 +95,7 @@ await Promise.all(
       const group = isRule ? tally.supported : tally.declined;
       group[1]!++;
       if (ok) group[0]!++;
+      else if (MUST_PASS.includes(text)) missed.push(text);
       console.log(`${ok ? "PASS" : "FAIL"}  ${text}\n      ${JSON.stringify(result.outcome === "rule" ? result.rule : result)}`);
     }
   })
@@ -83,4 +104,5 @@ await Promise.all(
 const [right, total] = tally.supported as [number, number];
 const [declined, declinable] = tally.declined as [number, number];
 console.log(`\nUnderstood ${right}/${total} supported requests; declined ${declined}/${declinable} others.`);
-process.exit(right / total >= 0.95 && declined === declinable ? 0 : 1);
+if (missed.length) console.log(`Must-pass requests that failed: ${missed.join("; ")}`);
+process.exit(right / total >= 0.95 && declined === declinable && !missed.length ? 0 : 1);

@@ -25,7 +25,7 @@ export type ParseResult =
 const REPHRASE = "Sorry, I couldn't work that out. Please try saying it another way.";
 const UNSUPPORTED = "I can only watch a stock's daily closing price, so I can't do that one.";
 
-const SYSTEM = `You turn one person's plain-English request into a rule that a stock watchlist app checks once a day, using daily closing prices only. You never judge whether the rule is met. The request may have typos. It is always about the one stock described with it.
+const SYSTEM = `You turn one person's plain-English request into a rule that a stock watchlist app checks once a day, using daily closing prices only. You never judge whether the rule is met. The request may have typos. It is always about the one stock described with it. The app emails the person when the rule is met, so "email me", "tell me" and "let me know" are just how they ask: never reply that you can't send emails.
 
 Set outcome to "rule" and fill in rule when the request can be expressed with 1 to 3 of these conditions, joined by match "all" (and) or "any" (or). Use "all" for a single condition.
 
@@ -36,10 +36,10 @@ streak: consecutive daily closes, each compared with the day before.
 - "Starts going up", "turns around", "begins to recover" is up, afterReversal true, 2 days unless they give a number. "Starts falling" is down in the same way.
 - "At least N days in a row" means days = N.
 
-price: closes at or beyond a price. direction "above" or "below". Use the stock's currency as given, in main units. "Hits" or "reaches" a price means "above" if it is higher than the latest close, otherwise "below". "Gets back to what it was when I added it" uses the price when added.
+price: closes at or beyond a price. direction "above" or "below". Use the stock's currency as given, in main units. "Hits" or "reaches" a price means "above" if it is higher than the latest close, otherwise "below". "Gets back to what it was when I added it" is the same test against the price when added: "below" if that price is lower than the latest close, "above" if it is higher.
 
 percent_change: direction "up" or "down", percent as a positive number, and basis:
-- "trading_days" with days, for a move within a period: a day or "in one day" is 1, a week 5, two weeks 10, a month 21, three months 63, six months 126, a year 252.
+- "trading_days" with days, for a move within a period: a day, "in one day" or "the day it moves" is 1, a week 5, two weeks 10, a month 21, three months 63, six months 126, a year 252.
 - "since_added" for a move since they added or started watching it.
 - "from_now" when no period or starting point is given ("goes up 10%").
 Set days to null unless basis is "trading_days".
@@ -61,7 +61,7 @@ export async function parseRequest(text: string, stock: StockContext): Promise<P
   try {
     const response = await client.messages.parse(
       {
-        model: "claude-opus-5-6",
+        model: "claude-haiku-5-5",
         max_tokens: 4000,
         system: SYSTEM,
         output_config: { effort: "low", format: zodOutputFormat(Reply) },
