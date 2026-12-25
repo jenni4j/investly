@@ -46,31 +46,31 @@ export default function AlertForm({ watchlistId, stockName, email, onCreate, onC
   if (preview?.understood) {
     const { rule, summary, alreadyTrue } = preview;
     return (
-      <div className="mt-4 rounded-lg border-2 border-blue-700 bg-blue-50 p-4">
+      <div className="max-w-2xl">
         <p className="font-semibold">Is this right?</p>
         <p className="mt-1 text-lg">
           We'll send an email{email && <> to <strong>{email}</strong></>} when {stockName} <strong>{summary}</strong>.
         </p>
         {alreadyTrue && <p className="mt-2">This is already true today, so we'll email you the next time it happens.</p>}
-        {error && <p role="alert" className="mt-2 font-medium text-red-700">{error}</p>}
-        <div className="mt-4 flex flex-wrap gap-3">
+        {error && <p role="alert" className="mt-2 text-down">{error}</p>}
+        <div className="mt-4 flex flex-wrap gap-2">
           <button
             autoFocus
             className="btn-primary"
             disabled={busy}
-            onClick={() => void run(async () => { await onCreate(text.trim(), rule); onClose(); })}
+            onClick={() => void run(async () => { await onCreate(text.trim(), rule); })}
           >
             {busy ? "Saving…" : "Yes, set this alert"}
           </button>
-          <button className="btn" disabled={busy} onClick={() => { setPreview(null); setError(""); }}>Change it</button>
+          <button className="btn bg-transparent" disabled={busy} onClick={() => { setPreview(null); setError(""); }}>Change it</button>
         </div>
       </div>
     );
   }
 
   return (
-    <form onSubmit={submit} className="mt-4 rounded-lg border border-gray-300 bg-gray-50 p-4">
-      <label htmlFor={inputId} className="mb-1 block text-lg font-semibold">Email me when…</label>
+    <form onSubmit={submit} className="max-w-2xl">
+      <label htmlFor={inputId} className="mb-2 block text-lg font-semibold">Email me when…</label>
       <textarea
         id={inputId}
         autoFocus
@@ -83,22 +83,22 @@ export default function AlertForm({ watchlistId, stockName, email, onCreate, onC
           if (e.key === "Escape") onClose();
         }}
         placeholder="Write it in your own words"
-        className="field"
+        className="field border-line bg-white"
       />
 
-      {preview && !preview.understood && <p role="alert" className="mt-2 font-medium text-amber-900">{preview.message}</p>}
-      {error && <p role="alert" className="mt-2 font-medium text-red-700">{error}</p>}
+      {preview && !preview.understood && <p role="alert" className="mt-2 font-medium">{preview.message}</p>}
+      {error && <p role="alert" className="mt-2 text-down">{error}</p>}
 
-      <p className="mt-3 text-gray-700">Or pick an example:</p>
+      <p className="mt-3 text-muted">Or pick an example:</p>
       <div className="mt-1 flex flex-wrap gap-2">
         {EXAMPLES.map((example) => (
-          <button key={example} type="button" className="btn font-normal" disabled={busy} onClick={() => setText(example)}>{example}</button>
+          <button key={example} type="button" className="btn border border-line bg-white text-left font-normal whitespace-normal" disabled={busy} onClick={() => setText(example)}>{example}</button>
         ))}
       </div>
 
-      <div className="mt-4 flex flex-wrap gap-3">
+      <div className="mt-4 flex flex-wrap gap-2">
         <button className="btn-primary" disabled={busy || !text.trim()}>{busy ? "Reading your request…" : "Next"}</button>
-        <button type="button" className="btn" onClick={onClose} disabled={busy}>Cancel</button>
+        <button type="button" className="btn bg-transparent" onClick={onClose} disabled={busy}>Cancel</button>
       </div>
     </form>
   );

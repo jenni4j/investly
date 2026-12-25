@@ -11,6 +11,8 @@ export interface Quote {
   regularMarketChangePercent: number | null;
   currency: string;
   momentum: Momentum | null;
+  /** Daily closes for about the past month, oldest first. */
+  recentCloses: number[];
 }
 
 export async function fetchQuotes(tickers: string[]): Promise<Quote[]> {
@@ -31,6 +33,7 @@ export async function fetchQuotes(tickers: string[]): Promise<Quote[]> {
       regularMarketChangePercent: lastPrice === null ? null : q.regularMarketChangePercent ?? null,
       currency: q.currency ?? "USD",
       momentum: q.momentum ?? null,
+      recentCloses: q.recentCloses ?? [],
     };
   });
 }

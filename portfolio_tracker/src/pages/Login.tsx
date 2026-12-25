@@ -27,12 +27,12 @@ export default function Login() {
       <form className="space-y-4" onSubmit={handleLogin}>
         <TextField label="Email" type="email" autoComplete="email" value={email} onChange={setEmail} />
         <TextField label="Password" type="password" autoComplete="current-password" value={password} onChange={setPassword} />
-        {error && <p role="alert" className="text-red-700">{error}</p>}
+        {error && <p role="alert" className="text-down">{error}</p>}
         <button className="btn-primary w-full" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button>
       </form>
       <div className="mt-6 flex flex-col items-center gap-3">
-        <Link to="/forgot-password" className="text-blue-800 underline">Forgot your password?</Link>
-        <Link to="/register" className="text-blue-800 underline">Create an account</Link>
+        <Link to="/forgot-password" className="link">Forgot your password?</Link>
+        <Link to="/register" className="link">Create an account</Link>
       </div>
     </AuthLayout>
   );

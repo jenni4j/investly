@@ -8,7 +8,7 @@ interface TextFieldProps {
 
 export default function TextField({ label, type, autoComplete, value, onChange }: TextFieldProps) {
   return (
-    <label className="block font-semibold">
+    <label className="block font-medium">
       {label}
       <input
         className="field mt-1 font-normal"

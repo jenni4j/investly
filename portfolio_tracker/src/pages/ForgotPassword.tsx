@@ -37,10 +37,10 @@ export default function ForgotPassword() {
     <AuthLayout title="Forgot your password?" subtitle="Enter your email and we'll send you a link to choose a new one.">
       <form className="space-y-4" onSubmit={handleSubmit}>
         <TextField label="Email" type="email" autoComplete="email" value={email} onChange={setEmail} />
-        {error && <p role="alert" className="text-red-700">{error}</p>}
+        {error && <p role="alert" className="text-down">{error}</p>}
         <button className="btn-primary w-full">Send me a link</button>
       </form>
-      <p className="mt-6 text-center"><Link to="/login" className="text-blue-800 underline">Back to sign in</Link></p>
+      <p className="mt-6 text-center"><Link to="/login" className="link">Back to sign in</Link></p>
     </AuthLayout>
   );
 }
