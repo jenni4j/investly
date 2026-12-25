@@ -1,4 +1,5 @@
 import { NavLink } from "react-router-dom";
+import Logo from "./Logo";
 import { useAuth } from "../context/useAuth";
 import { FEATURES } from "../config/features";
 
@@ -14,22 +15,22 @@ export default function Navbar() {
   const { logout } = useAuth();
 
   return (
-    <nav className="border-b border-line bg-white">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 px-4 sm:px-6">
-        <span className="mr-4 hidden text-xl font-semibold tracking-tight sm:block">Investly</span>
+    <nav>
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-2 px-4 pt-5 sm:px-6">
+        <span className="mr-6 hidden sm:flex"><Logo /></span>
         {TABS.map((tab) => (
           <NavLink
             key={tab.path}
             to={tab.path}
             end={tab.path === "/"}
             className={({ isActive }) =>
-              `border-b-2 py-5 font-medium transition-colors hover:text-ink ${isActive ? "border-ink text-ink" : "border-transparent text-muted"}`
+              `inline-flex min-h-11 items-center rounded-full px-5 font-semibold transition-colors ${isActive ? "bg-butter text-ink" : "text-muted hover:bg-white hover:text-ink"}`
             }
           >
             {tab.label}
           </NavLink>
         ))}
-        <button onClick={() => void logout()} className="ml-auto py-5 font-medium text-muted transition-colors hover:text-ink">
+        <button onClick={() => void logout()} className="ml-auto min-h-11 rounded-full px-4 font-semibold text-muted transition-colors hover:bg-white hover:text-ink">
           Log out
         </button>
       </div>
