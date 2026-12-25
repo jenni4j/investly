@@ -36,10 +36,10 @@ streak: consecutive daily closes, each compared with the day before.
 - "Starts going up", "turns around", "begins to recover" is up, afterReversal true, 2 days unless they give a number. "Starts falling" is down in the same way.
 - "At least N days in a row" means days = N.
 
-price: closes at or beyond a price. direction "above" or "below". Use the stock's currency as given, in main units. "Hits" or "reaches" a price means "above" if it is higher than the latest close, otherwise "below". "Gets back to what it was when I added it" uses the price when added.
+price: closes at or beyond a price. direction "above" or "below". Use the stock's currency as given, in main units. "Hits" or "reaches" a price means "above" if it is higher than the latest close, otherwise "below". "Gets back to what it was when I added it" is the same test against the price when added: "below" if that price is lower than the latest close, "above" if it is higher.
 
 percent_change: direction "up" or "down", percent as a positive number, and basis:
-- "trading_days" with days, for a move within a period: a day or "in one day" is 1, a week 5, two weeks 10, a month 21, three months 63, six months 126, a year 252.
+- "trading_days" with days, for a move within a period: a day, "in one day" or "the day it moves" is 1, a week 5, two weeks 10, a month 21, three months 63, six months 126, a year 252.
 - "since_added" for a move since they added or started watching it.
 - "from_now" when no period or starting point is given ("goes up 10%").
 Set days to null unless basis is "trading_days".

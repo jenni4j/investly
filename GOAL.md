@@ -159,7 +159,7 @@ All of these are true and were actually checked, not assumed:
 - The "Workers Builds: investly" (Cloudflare) check was already failing on `main` before this work. The site runs on Vercel.
 - Browser checks so far used live prices but a stand-in for Supabase, and a stand-in for the alerts API. Repeat them with a real test account after J2 and J3. `alerts/store.ts` hasn't run against a real database yet.
 - J2 must be done before PR 4 goes live, or the watchlist shows "We can't show your email alerts right now".
-- Phrasing check (`npm run alerts:phrases` in `server/`): Haiku 5.5 understood 33/34 supported requests in each of three runs, Opus 5.6 34/34 in one; both declined 12/12 others. Haiku reads "the day it goes up 4%" as 4% from now, not within one day; the confirmation shows this. Opus costs about 40 times more.
+- Phrasing check (`npm run alerts:phrases` in `server/`): over five runs Haiku 5.5 understood 189/190 supported requests and declined 60/60 others. The miss: "back to what it was when I added it" became "or higher" instead of "or lower" once; the confirmation shows this. Opus 5.6 got 34/34 on a slightly shorter list and costs about 40 times more.
 - Yahoo leaves a day's close empty for hours after the market shuts; `alerts/bars.ts` uses the final price from its metadata.
 - Use Node 22 (`nvm use`); Vite and the Yahoo library don't support Node 20.9.
 - Don't run `npm ci --dry-run`: it deletes `node_modules` in this npm version.
