@@ -1,29 +1,56 @@
 import { useState } from "react";
+import { ChevronDown, ChevronUp } from "lucide-react";
 import StockSearch from "../components/StockSearch";
-import StockCard from "../components/StockCard";
+import StockRow from "../components/StockRow";
 import { useAlerts } from "../hooks/useAlerts";
 import { useWatchlist, type WatchlistEntry } from "../hooks/useWatchlist";
 import { formatDateTime } from "../lib/utils";
 
-type Sort = "newest" | "name" | "gain" | "drop";
+type SortKey = "name" | "price" | "today" | "added" | "change";
+interface Sort { key: SortKey; descending: boolean }
 
-const byChange = (a: WatchlistEntry, b: WatchlistEntry, direction: 1 | -1) => {
-  if (a.changePct === null || b.changePct === null) return Number(a.changePct === null) - Number(b.changePct === null);
-  return direction * (a.changePct - b.changePct);
+const SORT_VALUES: Record<SortKey, (e: WatchlistEntry) => string | number | null> = {
+  name: (e) => (e.name || e.ticker).toLowerCase(),
+  price: (e) => e.quote?.lastPrice ?? null,
+  today: (e) => e.quote?.regularMarketChangePercent ?? null,
+  added: (e) => e.date_added,
+  change: (e) => e.changePct,
 };
 
-const SORTS: Record<Sort, { label: string; compare: (a: WatchlistEntry, b: WatchlistEntry) => number }> = {
-  newest: { label: "Newest first", compare: (a, b) => b.date_added.localeCompare(a.date_added) || b.id - a.id },
-  name: { label: "Name (A to Z)", compare: (a, b) => (a.name || a.ticker).localeCompare(b.name || b.ticker) },
-  gain: { label: "Biggest rise", compare: (a, b) => byChange(a, b, -1) },
-  drop: { label: "Biggest fall", compare: (a, b) => byChange(a, b, 1) },
-};
+function sortEntries(entries: WatchlistEntry[], { key, descending }: Sort) {
+  const valueOf = SORT_VALUES[key];
+  return [...entries].sort((a, b) => {
+    const [x, y] = [valueOf(a), valueOf(b)];
+    if (x === null || y === null) return Number(x === null) - Number(y === null); // unknown values go last
+    const order = typeof x === "string" ? x.localeCompare(String(y)) : x - Number(y);
+    return descending ? -order : order;
+  });
+}
+
+interface SortHeaderProps { label: string; column: SortKey; sort: Sort; onSort: (key: SortKey) => void; className?: string; left?: boolean }
+
+function SortHeader({ label, column, sort, onSort, className = "", left = false }: SortHeaderProps) {
+  const active = sort.key === column;
+  const Icon = active && !sort.descending ? ChevronUp : ChevronDown;
+  return (
+    <th scope="col" aria-sort={active ? (sort.descending ? "descending" : "ascending") : "none"} className={`font-medium ${left ? "text-left" : "text-right"} ${className}`}>
+      <button onClick={() => onSort(column)} className={`inline-flex min-h-11 items-center gap-1 whitespace-nowrap hover:text-ink ${active ? "text-ink" : ""}`}>
+        {label}
+        <Icon className={`h-4 w-4 ${active ? "" : "opacity-40"}`} aria-hidden="true" />
+      </button>
+    </th>
+  );
+}
 
 export default function Watchlist() {
   const { entries, status, pricesFailed, retry, add, remove, saveNote } = useWatchlist();
   const alerts = useAlerts();
-  const [sort, setSort] = useState<Sort>("newest");
+  const [sort, setSort] = useState<Sort>({ key: "change", descending: true });
   const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
+
+  // Names start A to Z; numbers and dates start with the biggest or newest.
+  const changeSort = (key: SortKey) =>
+    setSort((prev) => ({ key, descending: prev.key === key ? !prev.descending : key !== "name" }));
 
   const addStock = async (stock: { symbol: string; name: string }) => {
     setMessage({ text: `Adding ${stock.name}…`, ok: true });
@@ -38,75 +65,79 @@ export default function Watchlist() {
     }
   };
 
-  return (
-    <main className="mx-auto max-w-4xl px-4 pt-8 pb-32">
-      <h1 className="mb-6 text-3xl font-bold">My Watchlist</h1>
+  const header = { sort, onSort: changeSort };
 
-      {status === "loading" && <p>Loading your watchlist…</p>}
+  return (
+    <main className="mx-auto max-w-6xl px-4 pt-10 pb-32 sm:px-6">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
+        <h1 className="text-3xl font-semibold tracking-tight">Watchlist</h1>
+        {status === "ready" && (
+          <div className="w-full sm:w-96"><StockSearch onSelect={(stock) => void addStock(stock)} /></div>
+        )}
+      </div>
+
+      <p role="status" className={message ? `mb-4 ${message.ok ? "" : "text-down"}` : ""}>{message?.text}</p>
+
+      {status === "loading" && <p className="py-16 text-center text-muted">Loading your watchlist…</p>}
 
       {status === "error" && (
-        <div role="alert" className="card p-5">
-          <p className="mb-3 text-lg">We couldn't load your watchlist. Please check your internet connection.</p>
+        <div role="alert" className="rounded-2xl bg-wash px-6 py-12 text-center">
+          <p className="mb-4">We couldn't load your watchlist. Please check your internet connection.</p>
           <button onClick={retry} className="btn-primary">Try again</button>
         </div>
       )}
 
-      {status === "ready" && (
-        <>
-          <section className="card mb-6 p-5">
-            <h2 className="mb-2 text-lg font-bold">Add a stock</h2>
-            <StockSearch onSelect={(stock) => void addStock(stock)} />
-            <p role="status" className={message ? `mt-3 font-medium ${message.ok ? "text-gray-800" : "text-red-700"}` : ""}>
-              {message?.text}
-            </p>
-          </section>
+      {status === "ready" && pricesFailed && (
+        <div role="alert" className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-amber-50 px-6 py-4">
+          <p>We can't get the latest prices right now. Your stocks are safe.</p>
+          <button onClick={retry} className="btn-primary">Try again</button>
+        </div>
+      )}
 
-          {pricesFailed && (
-            <div role="alert" className="mb-6 flex flex-wrap items-center gap-4 rounded-xl border border-amber-400 bg-amber-50 p-5">
-              <p>We can't get the latest prices right now. Your stocks are safe.</p>
-              <button onClick={retry} className="btn">Try again</button>
-            </div>
-          )}
+      {status === "ready" && entries.length > 0 && alerts.status === "error" && (
+        <div role="alert" className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-amber-50 px-6 py-4">
+          <p>We can't show your email alerts right now.</p>
+          <button onClick={alerts.retry} className="btn-primary">Try again</button>
+        </div>
+      )}
 
-          {alerts.status === "error" && entries.length > 0 && (
-            <div role="alert" className="mb-6 flex flex-wrap items-center gap-4 rounded-xl border border-amber-400 bg-amber-50 p-5">
-              <p>We can't show your email alerts right now.</p>
-              <button onClick={alerts.retry} className="btn">Try again</button>
-            </div>
-          )}
+      {status === "ready" && entries.length === 0 && (
+        <div className="rounded-2xl bg-wash px-6 py-16 text-center">
+          <p className="text-xl font-semibold">Your watchlist is empty</p>
+          <p className="mt-1 text-muted">Search for a company above to add your first stock.</p>
+        </div>
+      )}
 
-          {alerts.alerts.length > 0 && (
-            <p className="mb-4 text-gray-700">
-              Alerts go to <strong>{alerts.email}</strong>. We check prices each weekday after the market closes.
-              {alerts.lastCheckedAt && <> Last checked {formatDateTime(alerts.lastCheckedAt)}.</>}
-            </p>
-          )}
+      {status === "ready" && entries.length > 0 && (
+        <table className="w-full">
+          <thead className="border-b border-line text-muted">
+            <tr>
+              <SortHeader {...header} label="Stock" column="name" left className="lg:pl-3" />
+              <th scope="col" className="hidden px-3 text-left font-medium whitespace-nowrap xl:table-cell">Past month</th>
+              <SortHeader {...header} label="Price" column="price" className="lg:px-3" />
+              <SortHeader {...header} label="Today" column="today" className="hidden px-3 lg:table-cell" />
+              <SortHeader {...header} label="Added at" column="added" className="hidden px-3 lg:table-cell" />
+              <SortHeader {...header} label="Since added" column="change" className="hidden px-3 lg:table-cell" />
+              <th scope="col" className="hidden lg:table-cell"><span className="sr-only">Actions</span></th>
+            </tr>
+          </thead>
+          {sortEntries(entries, sort).map((entry) => (
+            <StockRow
+              key={entry.id}
+              entry={entry}
+              alerts={alerts}
+              onRemove={() => remove(entry.id)}
+              onSaveNote={(text) => saveNote(entry.id, text)}
+            />
+          ))}
+        </table>
+      )}
 
-          {entries.length === 0 && (
-            <p className="py-8 text-center text-lg">Your watchlist is empty. Search for a company above to add your first stock.</p>
-          )}
-
-          {entries.length > 1 && (
-            <label className="mb-4 flex items-center justify-end gap-3">
-              Sort by
-              <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} className="min-h-11 rounded-lg border border-gray-400 bg-white px-3">
-                {Object.entries(SORTS).map(([value, { label }]) => <option key={value} value={value}>{label}</option>)}
-              </select>
-            </label>
-          )}
-
-          <ul className="space-y-4">
-            {[...entries].sort(SORTS[sort].compare).map((entry) => (
-              <StockCard
-                key={entry.id}
-                entry={entry}
-                alerts={alerts}
-                onRemove={() => remove(entry.id)}
-                onSaveNote={(text) => saveNote(entry.id, text)}
-              />
-            ))}
-          </ul>
-        </>
+      {status === "ready" && alerts.alerts.length > 0 && (
+        <p className="mt-6 text-muted">
+          Alerts go to <strong className="font-semibold text-ink">{alerts.email}</strong>. We check prices each weekday after the market closes.
+          {alerts.lastCheckedAt && <> Last checked {formatDateTime(alerts.lastCheckedAt)}.</>}
+        </p>
       )}
     </main>
   );
