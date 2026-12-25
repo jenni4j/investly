@@ -4,6 +4,7 @@ import cors from "cors";
 import YahooFinance from "yahoo-finance2";
 import Anthropic from "@anthropic-ai/sdk";
 import { getUser, makeSupabaseClient, requireUser } from "./auth.js";
+import { PORTFOLIOS_ENABLED } from "./features.js";
 import { percentChange, validPrice } from "./prices.js";
 
 const app = express();
@@ -90,10 +91,11 @@ app.get("/api/quotes", async (req, res) => {
             regularMarketChangePercent: summary.price?.regularMarketChangePercent ?? null,
             currency: summary.price?.currency ?? "USD",
             momentum: calculateMomentum(closes),
+            recentCloses: closes.slice(-22),
           };
         } catch (err) {
           console.error(`quote failed for ${ticker}`, err instanceof Error ? err.message : err);
-          return { ticker, name: ticker, description: "", industry: "Unknown", lastPrice: null, regularMarketChangePercent: null, currency: "USD", momentum: null };
+          return { ticker, name: ticker, description: "", industry: "Unknown", lastPrice: null, regularMarketChangePercent: null, currency: "USD", momentum: null, recentCloses: [] };
         }
       })
     );
@@ -208,12 +210,12 @@ app.get("/api/search", async (req, res) => {
 
     const stocks =
       results.quotes
-        ?.filter((q: any) => q.symbol && q.shortname)
+        ?.filter((q: any) => q.symbol && q.shortname && !["FUTURE", "OPTION"].includes(q.quoteType))
         .slice(0, 10)
         .map((q: any) => ({
           symbol: q.symbol,
-          name: q.shortname,
-          exchange: q.exchange
+          name: q.longname ?? q.shortname,
+          exchange: q.exchDisp ?? q.exchange
         })) ?? [];
 
     res.json(stocks);
@@ -272,7 +274,9 @@ app.get("/api/news", async (req, res) => {
 
 // --- Agent tools ---
 
-const agentTools: Anthropic.Tool[] = [
+const PORTFOLIO_TOOLS = ["get_portfolio", "add_to_portfolio"];
+
+const allAgentTools: Anthropic.Tool[] = [
   {
     name: "get_portfolio",
     description: "Get the user's portfolio: all holdings with entry price, current price, shares, value, P&L, and return %.",
@@ -334,6 +338,8 @@ const agentTools: Anthropic.Tool[] = [
     },
   },
 ];
+
+const agentTools = allAgentTools.filter((tool) => PORTFOLIOS_ENABLED || !PORTFOLIO_TOOLS.includes(tool.name));
 
 const round2 = (value: number | null) => (value === null ? null : +value.toFixed(2));
 
@@ -527,7 +533,7 @@ app.post("/api/agent", requireUser, async (req, res) => {
     let contextBlock = "";
     try {
       const [portfolioData, watchlistData] = await Promise.all([
-        toolGetPortfolio(accessToken),
+        PORTFOLIOS_ENABLED ? toolGetPortfolio(accessToken) : { portfolios: [] },
         toolGetWatchlist(accessToken),
       ]);
       const portfolioLines = portfolioData.portfolios.map((p: any) => {
@@ -539,12 +545,13 @@ app.post("/api/agent", requireUser, async (req, res) => {
       const watchlistLines = watchlistData.watchlist.map((e: any) =>
         `  - ${e.ticker} ${e.name ? `(${e.name})` : ""}: entry $${e.entryPrice}, ${e.currentPrice === null ? "current price unavailable" : `now $${e.currentPrice} (${e.changePct >= 0 ? "+" : ""}${e.changePct}%)`}`
       ).join("\n");
-      contextBlock = `\n\nCurrent snapshot (as of this request):\n${portfolioLines || "No portfolios."}\n\nWatchlist:\n${watchlistLines || "  (empty)"}`;
+      contextBlock = `\n\nCurrent snapshot (as of this request):\n${PORTFOLIOS_ENABLED ? `${portfolioLines || "No portfolios."}\n\n` : ""}Watchlist:\n${watchlistLines || "  (empty)"}`;
     } catch {
       // Non-fatal — proceed without context
     }
 
-    const SYSTEM = `You are Benji, an intelligent investing assistant. You have access to the user's portfolio and watchlist via tools. Use them whenever the user asks about their holdings, performance, or watchlist. Be concise and direct.${contextBlock}`;
+    const access = PORTFOLIOS_ENABLED ? "portfolio and watchlist" : "watchlist";
+    const SYSTEM = `You are Benji, a friendly assistant in a simple stock watchlist app. You have access to the user's ${access} via tools; use them when the user asks about those stocks. The user is not a finance professional: answer briefly in plain language, explain any jargon, and don't use Markdown formatting. You can't set up email alerts or place trades.${contextBlock}`;
 
     let response = await anthropic.messages.create({
       model: "claude-sonnet-4-6",
@@ -595,8 +602,10 @@ app.post("/api/agent", requireUser, async (req, res) => {
       });
     }
 
-    const first = response.content[0];
-    const text = first?.type === "text" ? first.text : "";
+    const text = response.content
+      .filter((block): block is Anthropic.TextBlock => block.type === "text")
+      .map((block) => block.text)
+      .join("\n\n");
     res.json({ text, toolsUsed });
   } catch (err) {
     console.error(err);

@@ -72,16 +72,17 @@ Never push to `main` or merge; Jenni approves. If a PR is waiting, branch the ne
 - [x] Fix the existing lint errors (10 errors, 1 warning)
 
 ### PR 2: Watchlist-first design
-- [ ] `src/config/features.ts` lists visible sections; nav and routes read it. `/` and hidden routes redirect to `/watchlist`
-- [ ] Nav: Watchlist, Charts, Logout
-- [ ] Readable sans-serif font, body text 16px or larger, strong contrast, click targets 44px or larger
-- [ ] Split `Watchlist.tsx` into smaller components. Each stock shows name, ticker, price, today's change, change since added, and labelled **Email me when…**, **Note** and **Remove** buttons
-- [ ] Drop Industry, Currency and Momentum columns; use words and arrows as well as red/green
-- [ ] Large, always-visible "Add a stock" search; clear empty, loading and error states with **Try again**
-- [ ] Prices on the stock page use the right currency (still `$` after PR 1)
-- [ ] Stock page: chart, About and news, with metrics hidden and a **Back to my watchlist** button
-- [ ] Benji: watchlist-focused wording; portfolio tools and context switched off while portfolios are hidden
-- [ ] Login and Register match the simpler app; Register says when to check email
+- [x] `src/config/features.ts` lists visible sections; nav and routes read it. `/` and hidden routes redirect to `/watchlist`
+- [x] Nav: Watchlist, Charts, Logout
+- [x] Readable sans-serif font, body text 16px or larger, strong contrast, click targets 44px or larger
+- [x] Split `Watchlist.tsx` into smaller components. Each stock shows name, ticker, price, today's change, change since added, and always-visible Note and Remove icons with tooltips (**Email me when…** arrives with PR 4, so there is never a dead button)
+- [x] After Jenni's review: a modern, understated, sortable table instead of cards: ticker first, alternating row shades, a 30-day line with its change, notes that pop up on hover, and a large ticker on the stock page
+- [x] Drop Industry, Currency and Momentum columns; use words and arrows as well as red/green
+- [x] Large, always-visible "Add a stock" search; clear empty, loading and error states with **Try again**
+- [x] Prices on the stock page use the right currency (still `$` after PR 1)
+- [x] Stock page: chart, About and news, with metrics hidden and a **Back to my watchlist** button
+- [x] Benji: watchlist-focused wording; portfolio tools and context switched off while portfolios are hidden
+- [x] Login and Register match the simpler app; Register says when to check email
 
 ### PR 3: Alert engine (server)
 - [ ] `supabase/migrations/001_alerts.sql`:

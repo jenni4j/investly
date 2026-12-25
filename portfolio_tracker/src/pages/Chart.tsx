@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
-import { useParams, useNavigate, useLocation } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useParams, useNavigate, useLocation } from "react-router-dom";
 import {
-  LineChart,
-  Line,
+  AreaChart,
+  Area,
   XAxis,
   YAxis,
   Tooltip,
@@ -10,9 +10,13 @@ import {
   CartesianGrid,
 } from "recharts";
 import StockSearch from "../components/StockSearch";
+import TickerTag from "../components/TickerTag";
+import PriceChange from "../components/PriceChange";
+import { FEATURES } from "../config/features";
 import { BASE_URL } from "../lib/api";
+import { fetchQuotes, type Quote } from "../lib/quotes";
 import { addToWatchlist, type AddResult } from "../lib/watchlist";
-import { timeAgo, type NewsItem } from "../lib/utils";
+import { formatPrice, timeAgo, type NewsItem } from "../lib/utils";
 
 type Period = "1d" | "1m" | "6m" | "1y" | "5y";
 
@@ -42,11 +46,11 @@ interface Metrics {
 }
 
 const PERIODS: { label: string; value: Period }[] = [
-  { label: "1D", value: "1d" },
-  { label: "1M", value: "1m" },
-  { label: "6M", value: "6m" },
-  { label: "1Y", value: "1y" },
-  { label: "5Y", value: "5y" },
+  { label: "1 day", value: "1d" },
+  { label: "1 month", value: "1m" },
+  { label: "6 months", value: "6m" },
+  { label: "1 year", value: "1y" },
+  { label: "5 years", value: "5y" },
 ];
 
 function fmtLarge(n: number | null): string {
@@ -87,8 +91,8 @@ async function getJson<T>(path: string): Promise<T | null> {
 
 const ADD_LABELS: Record<AddResult | "error" | "adding", string> = {
   adding: "Adding…",
-  added: "Added!",
-  duplicate: "Already in watchlist",
+  added: "Added to your watchlist",
+  duplicate: "Already on your watchlist",
   "no-price": "No price found, so not added",
   error: "Couldn't add. Try again",
 };
@@ -99,17 +103,14 @@ export default function Charts() {
   const location = useLocation();
 
   const stockName = (location.state as { name?: string } | null)?.name;
-  const selectedTicker = useMemo(
-    () => (urlTicker ? { symbol: urlTicker.toUpperCase(), name: stockName ?? urlTicker.toUpperCase() } : null),
-    [urlTicker, stockName]
-  );
-  const symbol = selectedTicker?.symbol;
+  const symbol = urlTicker?.toUpperCase();
 
   const [period, setPeriod] = useState<Period>("1y");
   // Each result remembers what it was loaded for, so old data is never shown for a new stock.
   const [history, setHistory] = useState<{ key: string; data: DataPoint[] } | null>(null);
   const [details, setDetails] = useState<{ key: string; metrics: Metrics | null } | null>(null);
   const [headlines, setHeadlines] = useState<{ key: string; items: NewsItem[] } | null>(null);
+  const [quoteState, setQuoteState] = useState<{ key: string; quote: Quote | null } | null>(null);
   const [addState, setAddState] = useState<{ key: string; result: AddResult | "error" | "adding" } | null>(null);
 
   const historyKey = `${symbol}:${period}`;
@@ -119,14 +120,18 @@ export default function Charts() {
   const metricsLoading = details?.key !== symbol;
   const news = headlines?.key === symbol ? headlines?.items ?? [] : [];
   const newsLoading = headlines?.key !== symbol;
+  const quote = quoteState?.key === symbol ? quoteState?.quote ?? null : null;
+  const name = stockName ?? quote?.name ?? symbol ?? "";
+  const currency = quote?.currency ?? "USD";
+  const today = quote?.regularMarketChangePercent ?? null;
   const addResult = addState?.key === symbol ? addState?.result : undefined;
 
   const handleAdd = async () => {
-    if (!selectedTicker || addResult === "adding") return;
-    const key = selectedTicker.symbol;
+    if (!symbol || addResult === "adding") return;
+    const key = symbol;
     setAddState({ key, result: "adding" });
     try {
-      setAddState({ key, result: await addToWatchlist(selectedTicker) });
+      setAddState({ key, result: await addToWatchlist({ symbol, name }) });
     } catch (err) {
       console.error(err);
       setAddState({ key, result: "error" });
@@ -145,6 +150,9 @@ export default function Charts() {
     if (!symbol) return;
     let cancelled = false;
     const ticker = encodeURIComponent(symbol);
+    fetchQuotes([symbol])
+      .catch((err): Quote[] => { console.error(err); return []; })
+      .then(([found]) => { if (!cancelled) setQuoteState({ key: symbol, quote: found ?? null }); });
     getJson<Metrics>(`/api/metrics?ticker=${ticker}`)
       .then((data) => { if (!cancelled) setDetails({ key: symbol, metrics: data }); });
     getJson<NewsItem[]>(`/api/news?tickers=${ticker}&limit=5`)
@@ -170,6 +178,7 @@ export default function Charts() {
   const maxClose = chartData.length ? Math.max(...chartData.map((d) => d.close)) : 0;
   const padding = (maxClose - minClose) * 0.1 || 1;
   const isUp = chartData.length >= 2 && chartData[chartData.length - 1].close >= chartData[0].close;
+  const lineColour = isUp ? "var(--color-up)" : "var(--color-down)";
 
   const metricRows: { label: string; value: string }[][] = metrics
     ? [
@@ -200,176 +209,124 @@ export default function Charts() {
       ]
     : [];
 
+  if (!symbol) {
+    return (
+      <main className="mx-auto max-w-7xl px-4 pt-10 pb-32 sm:px-6">
+        <h1 className="mb-6 text-3xl font-bold tracking-tight">Charts</h1>
+        <section className="card p-5">
+          <h2 className="mb-2 text-lg font-semibold">Which stock would you like to see?</h2>
+          <StockSearch onSelect={(r) => navigate(`/charts/${encodeURIComponent(r.symbol)}`, { state: { name: r.name } })} />
+        </section>
+      </main>
+    );
+  }
+
   return (
-    <div className="max-w-5xl mx-auto mt-10 px-4 pb-16">
-      <h1 className="text-3xl font-bold mb-6">Charts</h1>
+    <main className="mx-auto max-w-7xl px-4 pt-6 pb-32 sm:px-6">
+      <Link to="/watchlist" className="mb-6 inline-flex min-h-11 items-center font-medium text-muted hover:text-ink">← Back to my watchlist</Link>
 
-      <div className="flex flex-wrap items-center gap-3 mb-6">
-        <div className="w-full sm:w-72">
-          {!selectedTicker ? (
-            <StockSearch onSelect={(r) => navigate(`/charts/${r.symbol}`, { state: { name: r.name } })} />
-          ) : (
-            <div
-              className="border rounded px-3 py-2 bg-[#eef4ff] text-sm cursor-pointer"
-              onClick={() => navigate("/charts")}
-              title="Click to change stock"
-            >
-              {selectedTicker.symbol} — {selectedTicker.name}
-            </div>
-          )}
+      <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 className="flex flex-wrap items-center gap-x-4 gap-y-3 text-2xl font-semibold tracking-tight">
+            <TickerTag ticker={symbol} large />
+            {name !== symbol && <span>{name}</span>}
+          </h1>
+          {quote?.lastPrice && <p className="mt-4 text-3xl font-semibold tabular-nums">{formatPrice(quote.lastPrice, currency)}</p>}
+          {quote && <p><PriceChange percent={today === null ? null : today * 100} suffix="today" /></p>}
         </div>
+        <div className="flex flex-col items-start gap-1">
+          <button onClick={() => void handleAdd()} disabled={addResult === "adding"} className="btn-primary">Add to my watchlist</button>
+          <p role="status" className="font-medium">{addResult ? ADD_LABELS[addResult] : ""}</p>
+        </div>
+      </div>
 
-        {selectedTicker && (
-          <button
-            onClick={handleAdd}
-            className={`px-3 py-1.5 text-sm font-semibold border rounded-md transition ${
-              addResult === "duplicate" || addResult === "no-price" || addResult === "error"
-                ? "bg-red-50 border-red-300 text-red-600"
-                : addResult === "added"
-                ? "bg-green-50 border-green-300 text-green-700"
-                : "bg-white border-gray-300 hover:bg-[#eef4ff] text-gray-600"
-            }`}
-          >
-            {addResult ? ADD_LABELS[addResult] : "+ Watchlist"}
-          </button>
-        )}
-
-        <div className="flex gap-1">
+      <section className="card p-4" aria-label="Price chart">
+        <div className="mb-4 flex flex-wrap gap-2">
           {PERIODS.map((p) => (
             <button
               key={p.value}
               onClick={() => setPeriod(p.value)}
-              className={`px-3 py-1 text-sm font-semibold border rounded-md ${
-                period === p.value
-                  ? "bg-[#eef4ff] border-blue-300"
-                  : "bg-white border-gray-300 hover:bg-[#eef4ff]"
-              }`}
+              aria-pressed={period === p.value}
+              className={period === p.value ? "btn-primary" : "btn bg-transparent"}
             >
               {p.label}
             </button>
           ))}
         </div>
-      </div>
 
-      {!selectedTicker && (
-        <p className="text-gray-500 mt-10 text-center">Select a stock to view its chart.</p>
-      )}
-
-      {selectedTicker && loading && (
-        <p className="text-gray-500 mt-10 text-center">Loading chart data...</p>
-      )}
-
-      {selectedTicker && !loading && chartData.length > 0 && (
-        <div className="border border-gray-200 rounded-lg shadow-sm p-4">
-          <div className="flex justify-between items-baseline mb-4">
-            <span className="text-xl font-bold">{selectedTicker.symbol}</span>
-            <span className={`text-sm font-semibold ${isUp ? "text-green-600" : "text-red-600"}`}>
-              ${chartData[chartData.length - 1].close.toFixed(2)}
-            </span>
-          </div>
-          <ResponsiveContainer width="100%" height={320}>
-            <LineChart data={chartData} margin={{ top: 5, right: 20, left: 10, bottom: 5 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-              <XAxis
-                dataKey="date"
-                tick={{ fontSize: 11 }}
-                tickLine={false}
-                interval={xAxisInterval}
-                tickFormatter={formatXAxisTick}
-              />
+        {loading && <p className="py-32 text-center">Loading the chart…</p>}
+        {!loading && chartData.length === 0 && (
+          <p className="py-32 text-center">There's no chart to show for this period. Try a different one.</p>
+        )}
+        {!loading && chartData.length > 0 && (
+          <ResponsiveContainer width="100%" height={340}>
+            <AreaChart data={chartData} margin={{ top: 5, right: 20, left: 10, bottom: 5 }}>
+              <defs>
+                <linearGradient id="price-fill" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stopColor={lineColour} stopOpacity={0.1} />
+                  <stop offset="1" stopColor={lineColour} stopOpacity={0} />
+                </linearGradient>
+              </defs>
+              <CartesianGrid strokeDasharray="3 3" stroke="var(--color-line)" vertical={false} />
+              <XAxis dataKey="date" tick={{ fontSize: 14, fill: "var(--color-muted)" }} tickLine={false} interval={xAxisInterval} tickFormatter={formatXAxisTick} />
               <YAxis
                 domain={[minClose - padding, maxClose + padding]}
-                tick={{ fontSize: 11 }}
+                tick={{ fontSize: 14, fill: "var(--color-muted)" }}
                 tickLine={false}
                 axisLine={false}
-                tickFormatter={(v) => `$${v.toFixed(0)}`}
-                width={60}
+                tickFormatter={(v: number) => formatPrice(v, currency)}
+                width={84}
               />
               <Tooltip
-                formatter={(value: number | undefined) => [value != null ? `$${value.toFixed(2)}` : "—", "Price"]}
-                labelStyle={{ fontSize: 12 }}
-                contentStyle={{ fontSize: 12, borderRadius: 6 }}
+                formatter={(value: number | undefined) => [formatPrice(value, currency), "Price"]}
+                contentStyle={{ fontSize: 16, borderRadius: 8 }}
               />
-              <Line
-                type="monotone"
-                dataKey="close"
-                stroke={isUp ? "#16a34a" : "#dc2626"}
-                strokeWidth={2}
-                dot={false}
-                activeDot={{ r: 4 }}
-              />
-            </LineChart>
+              <Area type="monotone" dataKey="close" stroke={lineColour} fill="url(#price-fill)" strokeWidth={2} dot={false} activeDot={{ r: 5 }} />
+            </AreaChart>
           </ResponsiveContainer>
-        </div>
-      )}
+        )}
+      </section>
 
-      {selectedTicker && !loading && chartData.length === 0 && (
-        <p className="text-gray-500 mt-10 text-center">No data available for this period.</p>
-      )}
-
-      {selectedTicker && (
-        <div className="mt-6 pb-16">
-          <div className="rounded-xl border border-gray-200 overflow-hidden shadow-sm">
-            <div className="px-5 py-4 bg-gray-50 border-b border-gray-200">
-              <h2 className="text-base font-bold text-gray-800">Key Metrics</h2>
-            </div>
-            {metricsLoading && <p className="text-gray-500 text-sm px-5 py-6">Loading metrics...</p>}
-            {!metricsLoading && metrics && (
-              <div className="divide-y divide-gray-100">
-                {metricRows.map((row, ri) => (
-                  <div key={ri} className="grid grid-cols-2 sm:grid-cols-4 divide-x divide-gray-100">
-                    {row.map((cell) => (
-                      <div key={cell.label} className="px-4 py-3 bg-white hover:bg-gray-50 transition-colors">
-                        <div className="text-xs text-gray-400 uppercase tracking-wide mb-1">{cell.label}</div>
-                        <div className="text-sm font-semibold text-gray-700">{cell.value}</div>
-                      </div>
-                    ))}
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {!metricsLoading && metrics?.description && (
-            <div className="rounded-xl border border-gray-200 shadow-sm mt-4">
-              <div className="px-5 py-4 bg-gray-50 border-b border-gray-200">
-                <h2 className="text-base font-bold text-gray-800">About</h2>
-              </div>
-              <p className="px-5 py-4 text-sm text-gray-600 leading-relaxed">{metrics.description}</p>
+      {FEATURES.keyMetrics && (
+        <section className="card mt-6 overflow-hidden">
+          <h2 className="border-b border-line px-5 py-4 text-xl font-semibold">Key Metrics</h2>
+          {metricsLoading && <p className="px-5 py-4">Loading metrics…</p>}
+          {metrics && (
+            <div className="grid grid-cols-2 sm:grid-cols-4">
+              {metricRows.flat().map((cell) => (
+                <div key={cell.label} className="px-5 py-3">
+                  <div className="text-muted">{cell.label}</div>
+                  <div className="font-semibold">{cell.value}</div>
+                </div>
+              ))}
             </div>
           )}
-
-          {(newsLoading || news.length > 0) && (
-            <div className="rounded-xl border border-gray-200 shadow-sm mt-4">
-              <div className="px-5 py-4 bg-gray-50 border-b border-gray-200">
-                <h2 className="text-base font-bold text-gray-800">Recent News</h2>
-              </div>
-              {newsLoading && <p className="text-gray-500 text-sm px-5 py-6">Loading news...</p>}
-              {!newsLoading && (
-                <ul className="divide-y divide-gray-100">
-                  {news.map((item) => (
-                    <li key={item.uuid} className="px-5 py-4 bg-white hover:bg-gray-50 transition-colors">
-                      <a
-                        href={item.link}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-sm font-semibold text-gray-800 hover:text-blue-600 leading-snug block mb-1.5"
-                      >
-                        {item.title}
-                      </a>
-                      <div className="flex items-center gap-2 text-xs text-gray-400">
-                        <span>{item.publisher}</span>
-                        <span>·</span>
-                        <span>{timeAgo(item.publishedAt)}</span>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          )}
-        </div>
+        </section>
       )}
-    </div>
+
+      {metrics?.description && (
+        <section className="card mt-6 p-5">
+          <h2 className="mb-2 text-xl font-semibold">About this company</h2>
+          <p>{metrics.description}</p>
+        </section>
+      )}
+
+      {(newsLoading || news.length > 0) && (
+        <section className="card mt-6 p-5">
+          <h2 className="mb-2 text-xl font-semibold">Recent news</h2>
+          {newsLoading && <p>Loading news…</p>}
+          <ul className="divide-y divide-line">
+            {news.map((item) => (
+              <li key={item.uuid} className="py-3">
+                <a href={item.link} target="_blank" rel="noopener noreferrer" className="font-semibold hover:underline hover:underline-offset-4">
+                  {item.title}
+                </a>
+                <p className="mt-1 text-muted">{item.publisher} · {timeAgo(item.publishedAt)}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </main>
   );
 }

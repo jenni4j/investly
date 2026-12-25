@@ -1,6 +1,7 @@
-import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { AuthProvider } from "./context/AuthContext";
 import { useAuth } from "./context/useAuth";
+import { FEATURES } from "./config/features";
 import ProtectedRoute from "./components/ProtectedRoute";
 
 import Navbar from "./components/NavBar";
@@ -15,30 +16,33 @@ import Watchlist from "./pages/Watchlist";
 import Industry from "./pages/Industry";
 import AgentPanel from "./components/AgentPanel";
 
+const AUTH_PATHS = ["/login", "/register", "/forgot-password", "/reset-password"];
+
 function AppContent() {
   const { user } = useAuth();
-  const location = useLocation();
-
-  const hideNavbar = ["/login", "/register", "/forgot-password", "/reset-password"].includes(location.pathname);
-
+  const { pathname } = useLocation();
+  const showChrome = user && !AUTH_PATHS.includes(pathname);
 
   return (
     <>
-      {user && !hideNavbar && <Navbar />}
-      {user && !hideNavbar && <AgentPanel />}
+      {showChrome && <Navbar />}
       <Routes>
         <Route path="/register" element={<Register />} />
         <Route path="/login" element={<Login />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
 
-        <Route path="/" element={<ProtectedRoute><Home /></ProtectedRoute>} />
-        <Route path="/portfolio" element={<ProtectedRoute><Portfolio /></ProtectedRoute>} />
-        <Route path="/charts" element={<ProtectedRoute><Charts /></ProtectedRoute>} />
-        <Route path="/charts/:ticker" element={<ProtectedRoute><Charts /></ProtectedRoute>} />
         <Route path="/watchlist" element={<ProtectedRoute><Watchlist /></ProtectedRoute>} />
-        <Route path="/industry" element={<ProtectedRoute><Industry /></ProtectedRoute>} />
+        {FEATURES.home && <Route path="/" element={<ProtectedRoute><Home /></ProtectedRoute>} />}
+        {FEATURES.portfolios && <Route path="/portfolio" element={<ProtectedRoute><Portfolio /></ProtectedRoute>} />}
+        {FEATURES.industry && <Route path="/industry" element={<ProtectedRoute><Industry /></ProtectedRoute>} />}
+        {FEATURES.charts && <Route path="/charts" element={<ProtectedRoute><Charts /></ProtectedRoute>} />}
+        {FEATURES.charts && <Route path="/charts/:ticker" element={<ProtectedRoute><Charts /></ProtectedRoute>} />}
+
+        {/* Hidden and unknown pages lead to the watchlist. */}
+        <Route path="*" element={<Navigate to="/watchlist" replace />} />
       </Routes>
+      {showChrome && <AgentPanel />}
     </>
   );
 }

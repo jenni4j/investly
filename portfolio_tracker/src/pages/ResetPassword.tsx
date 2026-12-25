@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { supabase } from "../lib/supabaseClient";
+import AuthLayout from "../components/AuthLayout";
+import TextField from "../components/TextField";
 
 export default function ResetPassword() {
   const [ready, setReady] = useState(false);
@@ -39,74 +41,29 @@ export default function ResetPassword() {
     }
 
     setDone(true);
-    setTimeout(() => navigate("/login"), 2500);
+    setTimeout(() => navigate("/watchlist"), 2000);
   };
+
+  if (done) {
+    return <AuthLayout title="Password updated" subtitle="Taking you to your watchlist…">{null}</AuthLayout>;
+  }
 
   if (!ready) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-white px-6">
-        <div className="max-w-sm w-full text-center">
-          <p className="text-sm text-gray-500">Verifying your reset link…</p>
-        </div>
-      </div>
+      <AuthLayout title="Checking your link…" subtitle="If nothing happens, the link may have expired.">
+        <Link to="/forgot-password" className="btn w-full">Send me a new link</Link>
+      </AuthLayout>
     );
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-white px-6">
-      <div className="max-w-sm w-full">
-
-        {done ? (
-          <>
-            <h2 className="text-2xl font-bold mb-1">Password updated</h2>
-            <p className="text-sm text-gray-500">
-              Your password has been changed. Redirecting you to sign in…
-            </p>
-          </>
-        ) : (
-          <>
-            <h2 className="text-2xl font-bold mb-1">Set new password</h2>
-            <p className="text-sm text-gray-500 mb-8">Choose a new password for your account.</p>
-
-            <form className="flex flex-col gap-4" onSubmit={handleSubmit}>
-              <div className="flex flex-col gap-1">
-                <label className="text-xs font-semibold text-gray-600 uppercase tracking-wide">New password</label>
-                <input
-                  className="border border-gray-300 px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-gray-300"
-                  placeholder="••••••••"
-                  type="password"
-                  required
-                  onChange={(e) => setPassword(e.target.value)}
-                />
-              </div>
-
-              <div className="flex flex-col gap-1">
-                <label className="text-xs font-semibold text-gray-600 uppercase tracking-wide">Confirm password</label>
-                <input
-                  className="border border-gray-300 px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-gray-300"
-                  placeholder="••••••••"
-                  type="password"
-                  required
-                  onChange={(e) => setConfirm(e.target.value)}
-                />
-              </div>
-
-              {error && <p className="text-sm text-red-600">{error}</p>}
-
-              <button className="mt-1 px-3 py-2.5 text-sm font-semibold rounded-lg bg-gray-950 text-white hover:bg-gray-800 transition cursor-pointer">
-                Update password
-              </button>
-            </form>
-
-            <p className="text-sm text-gray-500 mt-6 text-center">
-              <Link to="/login" className="text-gray-900 font-semibold underline underline-offset-2">
-                Back to sign in
-              </Link>
-            </p>
-          </>
-        )}
-
-      </div>
-    </div>
+    <AuthLayout title="Choose a new password">
+      <form className="space-y-4" onSubmit={handleSubmit}>
+        <TextField label="New password" type="password" autoComplete="new-password" value={password} onChange={setPassword} />
+        <TextField label="Type it again" type="password" autoComplete="new-password" value={confirm} onChange={setConfirm} />
+        {error && <p role="alert" className="text-down">{error}</p>}
+        <button className="btn-primary w-full">Save new password</button>
+      </form>
+    </AuthLayout>
   );
 }

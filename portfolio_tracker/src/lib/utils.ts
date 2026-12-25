@@ -42,3 +42,12 @@ export function percentChange(from: number | null | undefined, to: number | null
 export function formatPercent(value: number | null | undefined): string {
   return value == null ? "—" : `${value >= 0 ? "+" : ""}${value.toFixed(2)}%`;
 }
+
+/** "2026-11-02" → "Nov 2, 2026", without shifting the day across time zones. */
+export function formatDate(isoDate: string): string {
+  return new Date(`${isoDate.slice(0, 10)}T12:00:00`).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+}

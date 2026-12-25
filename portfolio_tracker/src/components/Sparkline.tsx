@@ -1,0 +1,30 @@
+import { percentChange } from "../lib/utils";
+import PriceChange from "./PriceChange";
+
+const WIDTH = 112;
+const HEIGHT = 34;
+const INSET = 2;
+
+/** The last month of closing prices as a small line, with the overall change written underneath. */
+export default function Sparkline({ values }: { values: number[] }) {
+  if (values.length < 2) return <span className="text-muted">—</span>;
+
+  const min = Math.min(...values);
+  const range = Math.max(...values) - min || 1;
+  const points = values.map((value, i) => [
+    INSET + (i / (values.length - 1)) * (WIDTH - 2 * INSET),
+    HEIGHT - INSET - ((value - min) / range) * (HEIGHT - 2 * INSET),
+  ]);
+  const line = points.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
+  const first = values[0];
+  const last = values[values.length - 1];
+
+  return (
+    <div className="inline-block">
+      <svg width={WIDTH} height={HEIGHT} viewBox={`0 0 ${WIDTH} ${HEIGHT}`} aria-hidden="true" className={last >= first ? "text-up" : "text-down"}>
+        <polyline points={line} fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinejoin="round" strokeLinecap="round" />
+      </svg>
+      <PriceChange percent={percentChange(first, last)} />
+    </div>
+  );
+}

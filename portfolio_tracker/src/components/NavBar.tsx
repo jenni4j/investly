@@ -1,93 +1,38 @@
-import { useState } from "react";
-import { NavLink, useNavigate } from "react-router-dom";
+import { NavLink } from "react-router-dom";
 import { useAuth } from "../context/useAuth";
-import { Menu, X } from "lucide-react";
+import { FEATURES } from "../config/features";
+
+const TABS = [
+  { label: "Home", path: "/", show: FEATURES.home },
+  { label: "Watchlist", path: "/watchlist", show: true },
+  { label: "Portfolios", path: "/portfolio", show: FEATURES.portfolios },
+  { label: "Industry", path: "/industry", show: FEATURES.industry },
+  { label: "Charts", path: "/charts", show: FEATURES.charts },
+].filter((tab) => tab.show);
 
 export default function Navbar() {
   const { logout } = useAuth();
-  const navigate = useNavigate();
-  const [mobileOpen, setMobileOpen] = useState(false);
-
-  const tabs = [
-    { label: "Home", path: "/" },
-    { label: "Portfolios", path: "/portfolio" },
-    { label: "Industry", path: "/industry" },
-    { label: "Charts", path: "/charts" },
-    { label: "Watchlist", path: "/watchlist" },
-  ];
-
-  const handleLogout = () => {
-    logout();
-    navigate("/login");
-  };
 
   return (
-    <nav className="w-full bg-white shadow-sm border-b">
-      {/* Desktop nav */}
-      <ul className="hidden md:flex max-w-6xl mx-auto text-sm font-semibold tracking-wide">
-        {tabs.map((tab) => (
-          <li key={tab.path} className="w-full text-center">
-            <NavLink
-              to={tab.path}
-              end
-              className={({ isActive }) =>
-                `block py-5 hover:bg-[#eef4ff] transition ${
-                  isActive ? "border-b-2 border-black font-bold" : "text-gray-600"
-                }`
-              }
-            >
-              {tab.label}
-            </NavLink>
-          </li>
-        ))}
-        <li className="w-full text-center">
-          <button
-            onClick={handleLogout}
-            className="block py-5 px-3 w-full text-sm font-semibold text-red-600 hover:bg-[#ffeaea] transition cursor-pointer"
+    <nav className="border-b border-line bg-white">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-2 px-4 sm:px-6">
+        <span className="mr-4 hidden text-xl font-semibold tracking-tight sm:block">Investly</span>
+        {TABS.map((tab) => (
+          <NavLink
+            key={tab.path}
+            to={tab.path}
+            end={tab.path === "/"}
+            className={({ isActive }) =>
+              `border-b-2 px-4 py-4 font-medium transition-colors hover:bg-accent-soft hover:text-ink ${isActive ? "border-button text-ink" : "border-transparent text-muted"}`
+            }
           >
-            Logout
-          </button>
-        </li>
-      </ul>
-
-      {/* Mobile nav header */}
-      <div className="flex md:hidden items-center justify-between px-4 py-3">
-        <span className="text-sm font-bold tracking-tight">Investly</span>
-        <button
-          onClick={() => setMobileOpen((o) => !o)}
-          className="text-gray-600 hover:text-gray-900 transition"
-          aria-label="Toggle menu"
-        >
-          {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            {tab.label}
+          </NavLink>
+        ))}
+        <button onClick={() => void logout()} className="ml-auto py-4 px-4 font-medium text-down transition-colors hover:bg-down-soft">
+          Log out
         </button>
       </div>
-
-      {/* Mobile dropdown */}
-      {mobileOpen && (
-        <div className="md:hidden border-t border-gray-100 text-sm font-semibold tracking-wide">
-          {tabs.map((tab) => (
-            <NavLink
-              key={tab.path}
-              to={tab.path}
-              end
-              onClick={() => setMobileOpen(false)}
-              className={({ isActive }) =>
-                `block px-5 py-3 hover:bg-[#eef4ff] transition ${
-                  isActive ? "border-l-2 border-black font-bold" : "text-gray-600"
-                }`
-              }
-            >
-              {tab.label}
-            </NavLink>
-          ))}
-          <button
-            onClick={handleLogout}
-            className="block w-full text-left px-5 py-3 text-red-600 hover:bg-[#ffeaea] transition cursor-pointer"
-          >
-            Logout
-          </button>
-        </div>
-      )}
     </nav>
   );
 }

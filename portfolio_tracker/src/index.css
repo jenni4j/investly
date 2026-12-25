@@ -1,18 +1,63 @@
-@import url('https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@300;400;500;700&display=swap');
 @import "tailwindcss";
+
+@theme {
+  --font-sans: "IBM Plex Sans Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  /* Colour scheme: change these to restyle the whole app. */
+  --color-page: #f7f7f7;
+  --color-head: #e9ecf1;
+  --color-wash: #f4f6f9;
+  --color-hover: #eaf1ff;
+  --color-line: #e5e7eb;
+  --color-ink: #111827;
+  --color-muted: #4b5563;
+  --color-button: #030712;
+  --color-accent: #1d4ed8;
+  --color-accent-soft: #eef4ff;
+
+  --color-up: #157038;
+  --color-down: #c01c1c;
+  --color-down-soft: #ffeaea;
+}
 
 html, body {
   overflow-x: hidden;
 }
 
-/* Prevent iOS Safari auto-zoom on focused inputs (triggers when font-size < 16px) */
-@media (max-width: 768px) {
-  input, textarea, select {
-    font-size: 16px;
-  }
+body {
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--color-ink);
+  background: var(--color-page);
 }
 
-body {
-  font-family: "Roboto Mono", monospace;
-  background: #f7f7f7;
+button:not(:disabled) {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-wash px-5 py-2 font-semibold whitespace-nowrap text-ink transition-colors hover:bg-line disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-button px-5 py-2 font-semibold whitespace-nowrap text-white transition-colors hover:bg-gray-700 disabled:opacity-50;
+  }
+  .btn-icon {
+    @apply inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-muted transition-colors hover:bg-accent-soft hover:text-accent disabled:opacity-50;
+  }
+  .card {
+    @apply rounded-lg border border-line bg-white;
+  }
+  .field {
+    @apply min-h-12 w-full rounded-md border border-muted/60 bg-white px-4 py-2 text-ink placeholder:text-muted focus:border-accent focus:bg-white focus:outline-none;
+  }
+  .link {
+    @apply font-medium text-accent underline underline-offset-4 hover:text-ink;
+  }
 }
