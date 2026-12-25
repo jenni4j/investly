@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import type { Bar } from "./evaluate.js";
 import type { Rule } from "./rules.js";
 
 export interface AlertRow {
@@ -97,4 +98,64 @@ export async function lastSuccessfulRun(): Promise<string | null> {
     await adminClient().from("job_runs").select("finished_at").eq("ok", true).order("finished_at", { ascending: false }).limit(1).maybeSingle()
   ) as { finished_at: string } | null;
   return row?.finished_at ?? null;
+}
+
+// --- Daily job ---
+
+export interface AlertEvent {
+  id: string;
+  alert_id: string;
+  price_date: string;
+  recent_closes: Bar[];
+  status: "pending" | "sent";
+  attempts: number;
+}
+
+export async function activeAlerts(): Promise<AlertRow[]> {
+  return unwrap(await adminClient().from("alerts").select("*").eq("status", "active").order("created_at")) as AlertRow[];
+}
+
+export async function pendingEvents(): Promise<AlertEvent[]> {
+  return unwrap(await adminClient().from("alert_events").select("*").eq("status", "pending")) as AlertEvent[];
+}
+
+export async function recordEvent(alertId: string, priceDate: string, recentCloses: Bar[]): Promise<AlertEvent> {
+  const events = () => adminClient().from("alert_events");
+  unwrap(
+    await events().upsert(
+      { alert_id: alertId, price_date: priceDate, recent_closes: recentCloses },
+      { onConflict: "alert_id,price_date", ignoreDuplicates: true }
+    )
+  );
+  return unwrap(await events().select("*").eq("alert_id", alertId).eq("price_date", priceDate).single()) as AlertEvent;
+}
+
+export async function saveProgress(alertId: string, state: { armed: boolean; last_checked_date: string }): Promise<void> {
+  unwrap(await adminClient().from("alerts").update(state).eq("id", alertId));
+}
+
+export async function markSent(event: AlertEvent): Promise<void> {
+  const sent = { status: "sent", sent_at: new Date().toISOString() };
+  unwrap(await adminClient().from("alert_events").update({ ...sent, attempts: event.attempts + 1, last_error: null }).eq("id", event.id));
+  unwrap(await adminClient().from("alerts").update(sent).eq("id", event.alert_id));
+}
+
+export async function markFailed(event: AlertEvent, error: string): Promise<void> {
+  unwrap(
+    await adminClient().from("alert_events").update({ attempts: event.attempts + 1, last_error: error.slice(0, 500) }).eq("id", event.id)
+  );
+}
+
+export async function userEmail(userId: string): Promise<string | null> {
+  const { data, error } = await adminClient().auth.admin.getUserById(userId);
+  if (error) throw new Error(error.message);
+  return data.user.email ?? null;
+}
+
+export async function startRun(): Promise<number> {
+  return (unwrap(await adminClient().from("job_runs").insert({}).select("id").single()) as { id: number }).id;
+}
+
+export async function finishRun(id: number, ok: boolean, summary: unknown): Promise<void> {
+  unwrap(await adminClient().from("job_runs").update({ finished_at: new Date().toISOString(), ok, summary }).eq("id", id));
 }
