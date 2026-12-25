@@ -3,17 +3,12 @@ import express from "express";
 import cors from "cors";
 import YahooFinance from "yahoo-finance2";
 import Anthropic from "@anthropic-ai/sdk";
-import { createClient } from "@supabase/supabase-js";
+import { getUser, makeSupabaseClient, requireUser } from "./auth.js";
+import { percentChange, validPrice } from "./prices.js";
 
 const app = express();
 const yf = new YahooFinance();
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
-
-function makeSupabaseClient(accessToken: string) {
-  return createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_ANON_KEY!, {
-    global: { headers: { Authorization: `Bearer ${accessToken}` } },
-  });
-}
 
 app.use(cors());
 app.use(express.json());
@@ -91,13 +86,14 @@ app.get("/api/quotes", async (req, res) => {
             name: summary.price?.longName ?? ticker,
             description: summary.assetProfile?.industry ?? "",
             industry: summary.assetProfile?.industry ?? "Unknown",
-            lastPrice: summary.price?.regularMarketPrice ?? 0,
-            regularMarketChangePercent: summary.price?.regularMarketChangePercent ?? 0,
+            lastPrice: validPrice(summary.price?.regularMarketPrice),
+            regularMarketChangePercent: summary.price?.regularMarketChangePercent ?? null,
             currency: summary.price?.currency ?? "USD",
             momentum: calculateMomentum(closes),
           };
-        } catch {
-          return { ticker, name: ticker, description: "", industry: "Unknown", lastPrice: 0, regularMarketChangePercent: 0, currency: "USD", momentum: null };
+        } catch (err) {
+          console.error(`quote failed for ${ticker}`, err instanceof Error ? err.message : err);
+          return { ticker, name: ticker, description: "", industry: "Unknown", lastPrice: null, regularMarketChangePercent: null, currency: "USD", momentum: null };
         }
       })
     );
@@ -339,15 +335,17 @@ const agentTools: Anthropic.Tool[] = [
   },
 ];
 
-async function fetchQuoteMap(tickers: string[]): Promise<Record<string, number>> {
+const round2 = (value: number | null) => (value === null ? null : +value.toFixed(2));
+
+async function fetchQuoteMap(tickers: string[]): Promise<Record<string, number | null>> {
   if (!tickers.length) return {};
   const results = await Promise.all(
     tickers.map(async (ticker) => {
       try {
         const s = await yf.quoteSummary(ticker, { modules: ["price"] });
-        return [ticker, s.price?.regularMarketPrice ?? 0] as [string, number];
+        return [ticker, validPrice(s.price?.regularMarketPrice)] as [string, number | null];
       } catch {
-        return [ticker, 0] as [string, number];
+        return [ticker, null] as [string, number | null];
       }
     })
   );
@@ -374,19 +372,17 @@ async function toolGetPortfolio(accessToken: string) {
       holdings: (stocks ?? [])
         .filter((s: any) => s.portfolio_id === p.id)
         .map((s: any) => {
-          const current = quoteMap[s.ticker] ?? s.initial_price;
-          const value = current * s.shares;
-          const pnl = (current - s.initial_price) * s.shares;
-          const returnPct = ((current - s.initial_price) / s.initial_price) * 100;
+          const current = quoteMap[s.ticker] ?? null;
+          const returnPct = percentChange(s.initial_price, current);
           return {
             ticker: s.ticker,
             name: s.name,
             shares: s.shares,
             entryPrice: s.initial_price,
-            currentPrice: +current.toFixed(2),
-            value: +value.toFixed(2),
-            pnl: +pnl.toFixed(2),
-            returnPct: +returnPct.toFixed(2),
+            currentPrice: round2(current),
+            value: current === null ? null : round2(current * s.shares),
+            pnl: current === null ? null : round2((current - s.initial_price) * s.shares),
+            returnPct: round2(returnPct),
           };
         }),
     })),
@@ -404,14 +400,13 @@ async function toolGetWatchlist(accessToken: string) {
 
   return {
     watchlist: entries.map((e: any) => {
-      const current = quoteMap[e.ticker] ?? e.price_at_entry;
-      const changePct = ((current - e.price_at_entry) / e.price_at_entry) * 100;
+      const current = quoteMap[e.ticker] ?? null;
       return {
         ticker: e.ticker,
         name: e.name,
         entryPrice: e.price_at_entry,
-        currentPrice: +current.toFixed(2),
-        changePct: +changePct.toFixed(2),
+        currentPrice: round2(current),
+        changePct: round2(percentChange(e.price_at_entry, current)),
         dateAdded: e.date_added,
       };
     }),
@@ -423,7 +418,7 @@ async function toolGetQuote(ticker: string) {
   return {
     ticker,
     name: s.price?.longName ?? ticker,
-    currentPrice: s.price?.regularMarketPrice ?? 0,
+    currentPrice: validPrice(s.price?.regularMarketPrice),
     change: s.price?.regularMarketChange ?? 0,
     changePct: s.price?.regularMarketChangePercent ?? 0,
   };
@@ -470,18 +465,29 @@ async function toolAddToWatchlist(accessToken: string, ticker: string) {
   const { data: { user } } = await sb.auth.getUser();
   if (!user) return { success: false, error: "Not authenticated" };
 
-  const quote = await toolGetQuote(ticker.toUpperCase());
+  const symbol = ticker.trim().toUpperCase();
+  const { data: existing, error: lookupError } = await sb
+    .from("watchlist")
+    .select("id")
+    .eq("user_id", user.id)
+    .eq("ticker", symbol)
+    .limit(1);
+  if (lookupError) return { success: false, error: lookupError.message };
+  if (existing.length) return { success: false, error: `${symbol} is already on the watchlist.` };
+
+  const quote = await toolGetQuote(symbol);
+  if (quote.currentPrice === null) return { success: false, error: `Could not get a price for ${symbol}, so it was not added.` };
 
   const { error } = await sb.from("watchlist").insert({
     user_id: user.id,
-    ticker: ticker.toUpperCase(),
+    ticker: symbol,
     name: quote.name,
     price_at_entry: quote.currentPrice,
     date_added: new Date().toISOString().slice(0, 10),
   });
 
   if (error) return { success: false, error: error.message };
-  return { success: true, ticker: ticker.toUpperCase(), addedAt: quote.currentPrice };
+  return { success: true, ticker: symbol, addedAt: quote.currentPrice };
 }
 
 async function toolAddToPortfolio(accessToken: string, ticker: string, portfolioName: string, shares: number, entryPrice: number) {
@@ -510,36 +516,32 @@ async function toolAddToPortfolio(accessToken: string, ticker: string, portfolio
 
 // --- Agent endpoint ---
 
-app.post("/api/agent", async (req, res) => {
+app.post("/api/agent", requireUser, async (req, res) => {
   try {
-    const { messages, accessToken } = req.body as {
-      messages: Anthropic.MessageParam[];
-      accessToken?: string;
-    };
+    const { messages } = (req.body ?? {}) as { messages?: Anthropic.MessageParam[] };
+    const { accessToken } = getUser(res);
 
     if (!messages?.length) return res.status(400).json({ error: "messages required" });
 
     // Fetch portfolio + watchlist upfront so Benji starts context-aware
     let contextBlock = "";
-    if (accessToken) {
-      try {
-        const [portfolioData, watchlistData] = await Promise.all([
-          toolGetPortfolio(accessToken),
-          toolGetWatchlist(accessToken),
-        ]);
-        const portfolioLines = portfolioData.portfolios.map((p: any) => {
-          const holdingLines = p.holdings.map((h: any) =>
-            `  - ${h.ticker} (${h.shares} shares @ $${h.entryPrice} entry, now $${h.currentPrice}, P&L $${h.pnl}, ${h.returnPct}%)`
-          ).join("\n");
-          return `Portfolio: ${p.name}\n${holdingLines || "  (empty)"}`;
-        }).join("\n");
-        const watchlistLines = watchlistData.watchlist.map((e: any) =>
-          `  - ${e.ticker} ${e.name ? `(${e.name})` : ""}: entry $${e.entryPrice}, now $${e.currentPrice} (${e.changePct >= 0 ? "+" : ""}${e.changePct}%)`
+    try {
+      const [portfolioData, watchlistData] = await Promise.all([
+        toolGetPortfolio(accessToken),
+        toolGetWatchlist(accessToken),
+      ]);
+      const portfolioLines = portfolioData.portfolios.map((p: any) => {
+        const holdingLines = p.holdings.map((h: any) =>
+          `  - ${h.ticker} (${h.shares} shares @ $${h.entryPrice} entry, ${h.currentPrice === null ? "current price unavailable" : `now $${h.currentPrice}, P&L $${h.pnl}, ${h.returnPct}%`})`
         ).join("\n");
-        contextBlock = `\n\nCurrent snapshot (as of this request):\n${portfolioLines || "No portfolios."}\n\nWatchlist:\n${watchlistLines || "  (empty)"}`;
-      } catch {
-        // Non-fatal — proceed without context
-      }
+        return `Portfolio: ${p.name}\n${holdingLines || "  (empty)"}`;
+      }).join("\n");
+      const watchlistLines = watchlistData.watchlist.map((e: any) =>
+        `  - ${e.ticker} ${e.name ? `(${e.name})` : ""}: entry $${e.entryPrice}, ${e.currentPrice === null ? "current price unavailable" : `now $${e.currentPrice} (${e.changePct >= 0 ? "+" : ""}${e.changePct}%)`}`
+      ).join("\n");
+      contextBlock = `\n\nCurrent snapshot (as of this request):\n${portfolioLines || "No portfolios."}\n\nWatchlist:\n${watchlistLines || "  (empty)"}`;
+    } catch {
+      // Non-fatal — proceed without context
     }
 
     const SYSTEM = `You are Benji, an intelligent investing assistant. You have access to the user's portfolio and watchlist via tools. Use them whenever the user asks about their holdings, performance, or watchlist. Be concise and direct.${contextBlock}`;
@@ -563,13 +565,13 @@ app.post("/api/agent", async (req, res) => {
           toolsUsed.push(block.name);
           let result: unknown;
           try {
-            if (block.name === "get_portfolio") result = await toolGetPortfolio(accessToken ?? "");
-            else if (block.name === "get_watchlist") result = await toolGetWatchlist(accessToken ?? "");
+            if (block.name === "get_portfolio") result = await toolGetPortfolio(accessToken);
+            else if (block.name === "get_watchlist") result = await toolGetWatchlist(accessToken);
             else if (block.name === "get_quote") result = await toolGetQuote((block.input as any).ticker);
             else if (block.name === "get_metrics") result = await toolGetMetrics((block.input as any).ticker);
             else if (block.name === "search_stocks") result = await toolSearchStocks((block.input as any).query);
-            else if (block.name === "add_to_watchlist") result = await toolAddToWatchlist(accessToken ?? "", (block.input as any).ticker);
-            else if (block.name === "add_to_portfolio") result = await toolAddToPortfolio(accessToken ?? "", (block.input as any).ticker, (block.input as any).portfolio_name, (block.input as any).shares, (block.input as any).entry_price);
+            else if (block.name === "add_to_watchlist") result = await toolAddToWatchlist(accessToken, (block.input as any).ticker);
+            else if (block.name === "add_to_portfolio") result = await toolAddToPortfolio(accessToken, (block.input as any).ticker, (block.input as any).portfolio_name, (block.input as any).shares, (block.input as any).entry_price);
             else result = { error: "unknown tool" };
           } catch (e: any) {
             result = { error: e?.message ?? "tool error" };
@@ -602,7 +604,7 @@ app.post("/api/agent", async (req, res) => {
   }
 });
 
-if (!process.env.VERCEL) {
+if (!process.env.VERCEL && !process.env.VITEST) {
   const PORT = process.env.PORT ?? 3001;
   app.listen(PORT, () => console.log(`Server running on http://localhost:${PORT}`));
 }

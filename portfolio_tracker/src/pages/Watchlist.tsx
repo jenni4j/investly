@@ -2,93 +2,19 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Trash2, ChevronUp, ChevronDown, StickyNote } from "lucide-react";
 import StockSearch from "../components/StockSearch";
-import { supabase } from "../lib/supabaseClient";
-import { BASE_URL } from "../lib/api";
-import { todayString } from "../lib/utils";
+import { useWatchlist, type WatchlistEntry } from "../hooks/useWatchlist";
+import { formatPercent, formatPrice } from "../lib/utils";
 import MomentumBadge from "../components/MomentumBadge";
-import type { Momentum } from "../types/Momentum";
-
-interface WatchlistEntry {
-  id: number;
-  ticker: string;
-  name: string | null;
-  price_at_entry: number;
-  date_added: string;
-  notes?: string | null;
-  currentPrice?: number;
-  currency?: string;
-  industry?: string;
-  momentum?: Momentum | null;
-}
 
 export default function Watchlist() {
   const navigate = useNavigate();
-  const [entries, setEntries] = useState<WatchlistEntry[]>([]);
-  const [loading, setLoading] = useState(false);
+  const { entries, status, pricesFailed, retry, add, remove, saveNote: storeNote } = useWatchlist();
+  const [message, setMessage] = useState("");
   const [adding, setAdding] = useState(false);
   const [sortDesc, setSortDesc] = useState(true);
   const [editingNoteId, setEditingNoteId] = useState<number | null>(null);
   const [draftNote, setDraftNote] = useState("");
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-
-  const fetchWatchlist = async () => {
-    setLoading(true);
-    const { data: userData } = await supabase.auth.getUser();
-    if (!userData?.user) { setLoading(false); return; }
-
-    const { data, error } = await supabase
-      .from("watchlist")
-      .select("*")
-      .eq("user_id", userData.user.id)
-      .order("date_added", { ascending: false });
-
-    if (error || !data) { setLoading(false); return; }
-
-    if (data.length === 0) {
-      setEntries([]);
-      setLoading(false);
-      return;
-    }
-
-    const tickers = [...new Set(data.map((e) => e.ticker))].join(",");
-    const res = await fetch(
-      `${BASE_URL}/api/quotes?tickers=${tickers}`
-    );
-    const quotes = await res.json();
-    const quoteMap: Record<string, { lastPrice: number; currency: string; industry: string; momentum: Momentum | null }> = Object.fromEntries(
-      quotes.map((q: { ticker: string; lastPrice: number; currency: string; industry?: string; description?: string; momentum?: Momentum | null }) => [
-        q.ticker,
-        {
-          lastPrice: q.lastPrice,
-          currency: q.currency ?? "USD",
-          industry: q.industry || q.description || "Unknown",
-          momentum: q.momentum ?? null,
-        },
-      ])
-    );
-
-    setEntries(
-      data.map((e) => ({
-        ...e,
-        currentPrice: quoteMap[e.ticker]?.lastPrice ?? undefined,
-        currency: quoteMap[e.ticker]?.currency ?? "USD",
-        industry: quoteMap[e.ticker]?.industry ?? "Unknown",
-        momentum: quoteMap[e.ticker]?.momentum ?? null,
-      }))
-    );
-    setLoading(false);
-  };
-
-  useEffect(() => {
-    fetchWatchlist();
-
-    const channel = supabase
-      .channel("watchlist-changes")
-      .on("postgres_changes", { event: "*", schema: "public", table: "watchlist" }, fetchWatchlist)
-      .subscribe();
-
-    return () => { supabase.removeChannel(channel); };
-  }, []);
 
   useEffect(() => {
     if (editingNoteId !== null) {
@@ -96,35 +22,29 @@ export default function Watchlist() {
     }
   }, [editingNoteId]);
 
-  const addToWatchlist = async (stock: { symbol: string; name: string }) => {
-    const { data: userData } = await supabase.auth.getUser();
-    if (!userData?.user) return;
-
-    const res = await fetch(
-      `${BASE_URL}/api/quotes?tickers=${stock.symbol}`
-    );
-    const quotes = await res.json();
-    const lastPrice: number = quotes[0]?.lastPrice ?? 0;
-
-    await supabase.from("watchlist").insert([
-      {
-        user_id: userData.user.id,
-        ticker: stock.symbol,
-        name: stock.name,
-        price_at_entry: lastPrice,
-        date_added: todayString(),
-      },
-    ]);
-
-    setAdding(false);
-    fetchWatchlist();
+  const addStock = async (stock: { symbol: string; name: string }) => {
+    setMessage("");
+    try {
+      const result = await add(stock);
+      if (result === "duplicate") setMessage(`${stock.symbol} is already on your watchlist.`);
+      else if (result === "no-price") setMessage(`We couldn't find a price for ${stock.symbol}, so it wasn't added.`);
+      else setAdding(false);
+    } catch (err) {
+      console.error(err);
+      setMessage(`We couldn't add ${stock.symbol}. Please try again.`);
+    }
   };
 
   const deleteEntry = async (id: number) => {
     if (!confirm("Remove from watchlist?")) return;
-    if (editingNoteId === id) setEditingNoteId(null);
-    await supabase.from("watchlist").delete().eq("id", id);
-    fetchWatchlist();
+    setMessage("");
+    try {
+      await remove(id);
+      if (editingNoteId === id) setEditingNoteId(null);
+    } catch (err) {
+      console.error(err);
+      setMessage("We couldn't remove that stock. Please try again.");
+    }
   };
 
   const openNote = (e: WatchlistEntry) => {
@@ -137,15 +57,14 @@ export default function Watchlist() {
   };
 
   const saveNote = async (id: number) => {
-    const trimmed = draftNote.trim();
-    await supabase
-      .from("watchlist")
-      .update({ notes: trimmed || null })
-      .eq("id", id);
-    setEntries((prev) =>
-      prev.map((e) => (e.id === id ? { ...e, notes: trimmed || null } : e))
-    );
-    setEditingNoteId(null);
+    setMessage("");
+    try {
+      await storeNote(id, draftNote);
+      setEditingNoteId(null);
+    } catch (err) {
+      console.error(err);
+      setMessage("We couldn't save your note. Please try again.");
+    }
   };
 
   return (
@@ -154,9 +73,25 @@ export default function Watchlist() {
         <h1 className="text-3xl font-bold">My Watchlist</h1>
       </div>
 
-      {loading && <p className="text-gray-500">Loading watchlist...</p>}
+      {status === "loading" && <p className="text-gray-500">Loading watchlist...</p>}
 
-      {!loading && (
+      {status === "error" && (
+        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4 text-red-800">
+          We couldn't load your watchlist.{" "}
+          <button onClick={retry} className="font-semibold underline">Try again</button>
+        </div>
+      )}
+
+      {pricesFailed && status === "ready" && (
+        <div role="alert" className="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-4 text-amber-900">
+          Prices aren't available right now.{" "}
+          <button onClick={retry} className="font-semibold underline">Try again</button>
+        </div>
+      )}
+
+      {message && <p role="alert" className="mb-4 text-red-700">{message}</p>}
+
+      {status === "ready" && (
         <div className="rounded-xl border border-gray-200 shadow-sm">
           {entries.length === 0 && !adding && (
             <p className="text-gray-500 py-10 text-center text-sm">
@@ -190,12 +125,6 @@ export default function Watchlist() {
               </thead>
               <tbody className="divide-y divide-gray-100">
                 {[...entries]
-                  .map((e) => ({
-                    ...e,
-                    changePct: e.currentPrice !== undefined
-                      ? ((e.currentPrice - e.price_at_entry) / e.price_at_entry) * 100
-                      : null,
-                  }))
                   .sort((a, b) => {
                     if (a.changePct === null) return 1;
                     if (b.changePct === null) return -1;
@@ -218,26 +147,26 @@ export default function Watchlist() {
                           )}
                         </td>
                         <td className="px-4 py-3 text-left text-xs text-gray-500 whitespace-nowrap">
-                          {e.industry ?? "Unknown"}
+                          {e.quote?.industry ?? "Unknown"}
                         </td>
                         <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap text-gray-500">
-                          ${e.price_at_entry.toFixed(2)}
+                          {formatPrice(e.price_at_entry, e.quote?.currency)}
                         </td>
                         <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap text-gray-700">
-                          {e.currentPrice !== undefined ? `$${e.currentPrice.toFixed(2)}` : "—"}
+                          {formatPrice(e.quote?.lastPrice, e.quote?.currency)}
                         </td>
                         <td className={`px-4 py-3 text-right tabular-nums whitespace-nowrap ${
-                          e.changePct === null ? "text-gray-400" : (e.changePct ?? 0) >= 0 ? "text-green-600" : "text-red-600"
+                          e.changePct === null ? "text-gray-400" : e.changePct >= 0 ? "text-green-600" : "text-red-600"
                         }`}>
-                          {e.changePct !== null ? `${(e.changePct ?? 0) >= 0 ? "+" : ""}${e.changePct?.toFixed(2)}%` : "—"}
+                          {formatPercent(e.changePct)}
                         </td>
                         <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap text-gray-500">
                           {e.date_added}
                         </td>
                         <td className="px-4 py-3">
-                          <MomentumBadge momentum={e.momentum} />
+                          <MomentumBadge momentum={e.quote?.momentum} />
                         </td>
-                        <td className="px-4 py-3 text-xs text-gray-400 font-semibold">{e.currency ?? "USD"}</td>
+                        <td className="px-4 py-3 text-xs text-gray-400 font-semibold">{e.quote?.currency ?? "—"}</td>
                         <td className="sticky right-0 z-[1] w-[88px] min-w-[88px] bg-white px-4 py-3 group-hover/row:bg-gray-50 transition-colors">
                           <div className="flex shrink-0 justify-center items-center gap-2 opacity-0 group-hover/row:opacity-100 focus-within:opacity-100 transition-opacity">
                             <button
@@ -316,7 +245,7 @@ export default function Watchlist() {
             {adding && (
               <div className="flex items-center gap-3">
                 <div className="w-72">
-                  <StockSearch onSelect={addToWatchlist} />
+                  <StockSearch onSelect={addStock} />
                 </div>
                 <button
                   onClick={() => setAdding(false)}

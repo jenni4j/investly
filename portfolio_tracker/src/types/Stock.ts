@@ -6,12 +6,12 @@ export interface Stock {
     name: string;
     description: string;
     industry?: string;
-    lastPrice: number;
+    lastPrice: number | null;
     initialPrice: number;
     shares: number;
-    value: number;
-    returnPct: number;
-    pnl: number;
+    value: number | null;
+    returnPct: number | null;
+    pnl: number | null;
     currency?: string;
     momentum?: Momentum | null;
   }

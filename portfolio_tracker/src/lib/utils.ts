@@ -18,3 +18,27 @@ export function todayString(): string {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
+
+// Yahoo quotes some exchanges in 1/100ths of the currency (e.g. London in pence).
+const MINOR_UNITS: Record<string, string> = { GBp: "GBP", ZAc: "ZAR", ILA: "ILS" };
+
+export function formatPrice(value: number | null | undefined, currency = "USD"): string {
+  if (value == null) return "—";
+  const major = MINOR_UNITS[currency];
+  const amount = major ? value / 100 : value;
+  const code = major ?? currency;
+  try {
+    return amount.toLocaleString("en-US", { style: "currency", currency: code });
+  } catch {
+    return `${amount.toFixed(2)} ${code}`;
+  }
+}
+
+/** Percent change, or null when either price is unknown. */
+export function percentChange(from: number | null | undefined, to: number | null | undefined): number | null {
+  return from && to && from > 0 && to > 0 ? ((to - from) / from) * 100 : null;
+}
+
+export function formatPercent(value: number | null | undefined): string {
+  return value == null ? "—" : `${value >= 0 ? "+" : ""}${value.toFixed(2)}%`;
+}

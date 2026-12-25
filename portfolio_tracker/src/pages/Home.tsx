@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabaseClient";
 import { BASE_URL } from "../lib/api";
+import { fetchQuotes } from "../lib/quotes";
 import { timeAgo, type NewsItem } from "../lib/utils";
 
 const INDEX_TICKERS = ["^GSPC", "^IXIC", "^DJI", "^RUT"];
@@ -14,8 +15,8 @@ const INDEX_LABELS: Record<string, string> = {
 interface IndexQuote {
   ticker: string;
   displayName: string;
-  lastPrice: number;
-  regularMarketChangePercent: number;
+  lastPrice: number | null;
+  regularMarketChangePercent: number | null;
 }
 
 export default function Home() {
@@ -31,9 +32,7 @@ export default function Home() {
       // Round 1: user identity + indices in parallel
       const [userRes, indicesRaw] = await Promise.all([
         supabase.auth.getUser(),
-        fetch(`${BASE_URL}/api/quotes?tickers=${INDEX_TICKERS.join(",")}`)
-          .then((r) => r.json())
-          .catch(() => []),
+        fetchQuotes(INDEX_TICKERS).catch(() => []),
       ]);
 
       const rawUser = userRes.data?.user;
@@ -44,12 +43,12 @@ export default function Home() {
       setDisplayName(name);
 
       const indexQuotes: IndexQuote[] = INDEX_TICKERS.map((t) => {
-        const q = (indicesRaw as any[]).find((x: any) => x.ticker === t);
+        const q = indicesRaw.find((x) => x.ticker === t);
         return {
           ticker: t,
           displayName: INDEX_LABELS[t] ?? t,
-          lastPrice: q?.lastPrice ?? 0,
-          regularMarketChangePercent: q?.regularMarketChangePercent ?? 0,
+          lastPrice: q?.lastPrice ?? null,
+          regularMarketChangePercent: q?.regularMarketChangePercent ?? null,
         };
       });
       setIndices(indexQuotes);
@@ -67,14 +66,14 @@ export default function Home() {
 
       const allTickers = [
         ...new Set([
-          ...(stocksData ?? []).map((s: any) => s.ticker as string),
-          ...(watchlistData ?? []).map((e: any) => e.ticker as string),
+          ...(stocksData ?? []).map((s) => s.ticker as string),
+          ...(watchlistData ?? []).map((e) => e.ticker as string),
         ]),
       ];
 
       // Round 3: news for all tickers
       if (allTickers.length) {
-        const newsRaw = await fetch(`${BASE_URL}/api/news?tickers=${allTickers.join(",")}`)
+        const newsRaw = await fetch(`${BASE_URL}/api/news?tickers=${encodeURIComponent(allTickers.join(","))}`)
           .then((r) => r.json())
           .catch(() => []);
         setNews(Array.isArray(newsRaw) ? newsRaw : []);
@@ -117,7 +116,7 @@ export default function Home() {
               </div>
             ))
           : indices.map((idx) => {
-              const pctVal = idx.regularMarketChangePercent * 100;
+              const pctVal = (idx.regularMarketChangePercent ?? 0) * 100;
               const isUp = pctVal >= 0;
               return (
                 <div
@@ -128,13 +127,13 @@ export default function Home() {
                     {idx.displayName}
                   </div>
                   <div className="text-base font-bold tabular-nums text-gray-800">
-                    {idx.lastPrice.toLocaleString(undefined, {
+                    {idx.lastPrice === null ? "—" : idx.lastPrice.toLocaleString(undefined, {
                       minimumFractionDigits: 2,
                       maximumFractionDigits: 2,
                     })}
                   </div>
                   <div className={`text-sm font-semibold tabular-nums ${isUp ? "text-green-600" : "text-red-600"}`}>
-                    {isUp ? "+" : ""}{pctVal.toFixed(2)}%
+                    {idx.regularMarketChangePercent === null ? "—" : `${isUp ? "+" : ""}${pctVal.toFixed(2)}%`}
                   </div>
                 </div>
               );

@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import PortfolioTable from "../components/PortfolioTable";
 import type { Stock } from "../types/Stock";
 import { supabase } from "../lib/supabaseClient";
-import { BASE_URL } from "../lib/api";
+import { fetchQuotes, type Quote } from "../lib/quotes";
+import { percentChange } from "../lib/utils";
 
 interface Portfolio {
   id: number;
@@ -12,84 +13,73 @@ interface Portfolio {
 
 export default function Portfolio() {
   const [portfolios, setPortfolios] = useState<Portfolio[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
 
-  const fetchPortfolios = async () => {
-    setLoading(true);
-  
-    const { data: userData } = await supabase.auth.getUser();
-    if (!userData?.user) return;
-  
-    const { data: portfolioData, error: portfolioError } = await supabase
-      .from("portfolios")
-      .select("id, name")
-      .eq("user_id", userData.user.id);
-  
-    if (portfolioError) {
-      console.error(portfolioError);
+  const fetchPortfolios = useCallback(async () => {
+    try {
+      const { data: userData, error: userError } = await supabase.auth.getUser();
+      if (userError) throw userError;
+
+      const { data: portfolioData, error: portfolioError } = await supabase
+        .from("portfolios")
+        .select("id, name")
+        .eq("user_id", userData.user.id);
+      if (portfolioError) throw portfolioError;
+
+      const { data: allStocks, error: stocksError } = await supabase
+        .from("stocks")
+        .select("*")
+        .in("portfolio_id", portfolioData.map((p) => p.id));
+      if (stocksError) throw stocksError;
+
+      const quotes = await fetchQuotes(allStocks.map((s) => s.ticker)).catch((err): Quote[] => {
+        console.error(err);
+        return [];
+      });
+      const quoteMap = new Map(quotes.map((quote) => [quote.ticker, quote]));
+
+      const enrichedStocks = allStocks.map((s) => {
+        const quote = quoteMap.get(s.ticker);
+        const lastPrice = quote?.lastPrice ?? null;
+        const shares = s.shares ?? 0;
+        return {
+          ...s,
+          name: quote?.name ?? "",
+          description: "",
+          industry: quote?.industry ?? "Unknown",
+          lastPrice,
+          initialPrice: s.initial_price,
+          currency: quote?.currency ?? "USD",
+          momentum: quote?.momentum ?? null,
+          value: lastPrice === null ? null : shares * lastPrice,
+          pnl: lastPrice === null ? null : (lastPrice - (s.initial_price ?? 0)) * shares,
+          returnPct: percentChange(s.initial_price, lastPrice),
+        };
+      });
+
+      setPortfolios(
+        portfolioData.map((p) => ({ ...p, stocks: enrichedStocks.filter((s) => s.portfolio_id === p.id) }))
+      );
+      setFailed(false);
+    } catch (err) {
+      console.error(err);
+      setFailed(true);
+    } finally {
       setLoading(false);
-      return;
     }
-  
-    const { data: allStocks } = await supabase
-      .from("stocks")
-      .select("*")
-      .in("portfolio_id", portfolioData.map((p) => p.id));
-  
-    if (!allStocks) {
-      setPortfolios(portfolioData.map((p) => ({ ...p, stocks: [] })));
-      setLoading(false);
-      return;
-    }
-  
-    const allTickers = Array.from(new Set(allStocks.map((s) => s.ticker)));
-  
-    const res = await fetch(
-      `${BASE_URL}/api/quotes?tickers=${allTickers.join(",")}`
-    );
-    const yahooData = await res.json();
-  
-    const yahooMap = Object.fromEntries(yahooData.map((x: any) => [x.ticker, x]));
-  
-    const enrichedStocks = allStocks.map((s) => {
-      const y = yahooMap[s.ticker];
-      return {
-        ...s,
-        name: y?.name ?? "",
-        description: y?.description ?? "",
-        industry: y?.industry || y?.description || "Unknown",
-        lastPrice: y?.lastPrice ?? 0,
-        initialPrice: s.initial_price,
-        currency: y?.currency ?? "USD",
-        momentum: y?.momentum ?? null,
-        value: (s.shares ?? 0) * (y?.lastPrice ?? 0),
-        pnl: ((y?.lastPrice ?? 0) - (s.initial_price ?? 0)) * (s.shares ?? 0),
-        returnPct:
-          ((y?.lastPrice ?? 0) - (s.initial_price ?? 0)) /
-          (s.initial_price ?? 1) *
-          100,
-      };
-    });
-  
-    const portfoliosWithStocks = portfolioData.map((p) => ({
-      ...p,
-      stocks: enrichedStocks.filter((s) => s.portfolio_id === p.id),
-    }));
-  
-    setPortfolios(portfoliosWithStocks);
-    setLoading(false);
-  };
+  }, []);
 
   useEffect(() => {
-    fetchPortfolios();
+    void fetchPortfolios();
 
     const channel = supabase
       .channel("stocks-changes")
-      .on("postgres_changes", { event: "*", schema: "public", table: "stocks" }, fetchPortfolios)
+      .on("postgres_changes", { event: "*", schema: "public", table: "stocks" }, () => void fetchPortfolios())
       .subscribe();
 
     return () => { supabase.removeChannel(channel); };
-  }, []);
+  }, [fetchPortfolios]);
 
   const deletePortfolio = async (id: number) => {
     if (!confirm("Delete this portfolio and all its stocks?")) return;
@@ -130,6 +120,7 @@ export default function Portfolio() {
       </div>
 
       {loading && <p>Loading portfolios...</p>}
+      {failed && <p role="alert" className="text-red-700">We couldn't load your portfolios. Please refresh the page to try again.</p>}
 
       {portfolios.map((p) => (
         <PortfolioTable
