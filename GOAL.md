@@ -111,8 +111,8 @@ Never push to `main` or merge; Jenni approves. If a PR is waiting, branch the ne
 - [x] Tests: wrong secret, running twice, failed email, one bad ticker not blocking others
 
 ### PR 6: Finish
-- [ ] README updated: features, correct setup, environment variables, how to unhide tabs
-- [ ] One-page `docs/guide-for-mom.md` with example phrases
+- [x] README updated: features, correct setup, environment variables, how to unhide tabs
+- [x] One-page `docs/guide-for-mom.md` with example phrases
 - [ ] Full verification below, with fixes
 
 ## What Jenni needs to do
@@ -134,12 +134,12 @@ Keys go in `server/.env` locally and in the Vercel **server** project; redeploy 
 
 All of these are true and were actually checked, not assumed:
 
-- [ ] Login lands on the watchlist; refreshing stays there; only Watchlist, Charts and Logout are in the nav; hidden URLs redirect
-- [ ] Add, note and remove a stock work by mouse, keyboard and phone-width screen; duplicates are refused kindly
-- [ ] With the API down, pages show a clear message and never $0.00 or −100%
+- [x] Login lands on the watchlist; refreshing stays there; only Watchlist, Charts and Logout are in the nav; hidden URLs redirect
+- [x] Add, note and remove a stock work by mouse, keyboard and phone-width screen; duplicates are refused kindly
+- [x] With the API down, pages show a clear message and never $0.00 or −100%
 - [ ] *"please email me when the stock stops dropping in price at least two days in a row"* and *"please email me when this stock starts going up"* both produce a correct confirmation and a saved alert
 - [x] All unsupported phrasings are declined without saving, and at least 95% of supported ones produce the expected rule
-- [ ] An unclear request gets a helpful reply and saves nothing
+- [x] An unclear request gets a helpful reply and saves nothing
 - [ ] A matching alert sends exactly one real email, turns to **Sent**, and doesn't send again when the job reruns
 - [ ] **Turn back on** makes it watch again
 - [ ] One user cannot see or change another's alerts; the cron, alert and Benji endpoints reject unauthenticated calls
@@ -155,6 +155,10 @@ All of these are true and were actually checked, not assumed:
 5. Never delete existing data, commit secrets, email anyone but Jenni's test account, or add features not listed here.
 
 **Blocked / notes:**
+- **Waiting on Jenni:** J1 (no PR can be opened yet), J2 and J3 (alerts against the real database), J4 and J5 (real emails), J6.
+- All six branches are pushed, each built on the one before: `foundation-and-reliability`, `watchlist-first-design`, `alert-engine`, `alert-screen`, `daily-check-and-email`, `docs-and-finish`. Open and merge the PRs in that order, with merge commits.
+- Browser checks so far used live prices but a stand-in for Supabase, and a stand-in for the alerts API. Repeat them with a real test account after J2 and J3. `alerts/store.ts` hasn't run against a real database yet.
+- J2 must be done before PR 4 goes live, or the watchlist shows "We can't show your email alerts right now".
 - Phrasing check (`npm run alerts:phrases` in `server/`): 24/24 supported understood, 9/9 others declined.
 - Yahoo leaves a day's close empty for hours after the market shuts; `alerts/bars.ts` uses the final price from its metadata.
 - Use Node 22 (`nvm use`); Vite and the Yahoo library don't support Node 20.9.
