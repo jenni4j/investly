@@ -1,23 +1,29 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { StickyNote, Trash2 } from "lucide-react";
+import { Bell, StickyNote, Trash2 } from "lucide-react";
+import type { AlertsApi } from "../hooks/useAlerts";
 import type { WatchlistEntry } from "../hooks/useWatchlist";
 import { formatDate, formatPrice } from "../lib/utils";
+import AlertForm from "./AlertForm";
+import AlertList from "./AlertList";
 import PriceChange from "./PriceChange";
 
 interface StockCardProps {
   entry: WatchlistEntry;
+  alerts: AlertsApi;
   onRemove: () => Promise<void>;
   onSaveNote: (text: string) => Promise<void>;
 }
 
-export default function StockCard({ entry, onRemove, onSaveNote }: StockCardProps) {
+export default function StockCard({ entry, alerts, onRemove, onSaveNote }: StockCardProps) {
   const [draft, setDraft] = useState<string | null>(null);
+  const [addingAlert, setAddingAlert] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
   const name = entry.name || entry.ticker;
   const { quote } = entry;
+  const stockAlerts = alerts.alerts.filter((alert) => alert.watchlistId === entry.id);
   const today = quote?.regularMarketChangePercent ?? null;
 
   const run = async (action: () => Promise<void>, failure: string) => {
@@ -34,7 +40,10 @@ export default function StockCard({ entry, onRemove, onSaveNote }: StockCardProp
   };
 
   const remove = () => {
-    if (!confirm(`Remove ${name} from your watchlist?`)) return;
+    const alsoDeletes = stockAlerts.length
+      ? ` This also deletes its ${stockAlerts.length === 1 ? "email alert" : `${stockAlerts.length} email alerts`}.`
+      : "";
+    if (!confirm(`Remove ${name} from your watchlist?${alsoDeletes}`)) return;
     void run(onRemove, "We couldn't remove this stock. Please try again.");
   };
 
@@ -76,6 +85,18 @@ export default function StockCard({ entry, onRemove, onSaveNote }: StockCardProp
         <p className="mt-3 whitespace-pre-wrap rounded-lg bg-amber-50 px-4 py-2"><span className="font-semibold">Your note:</span> {entry.notes}</p>
       )}
 
+      <AlertList alerts={stockAlerts} stockName={name} onReactivate={alerts.reactivate} onDelete={alerts.remove} />
+
+      {addingAlert && (
+        <AlertForm
+          watchlistId={entry.id}
+          stockName={name}
+          email={alerts.email}
+          onCreate={(text, rule) => alerts.create(entry.id, text, rule)}
+          onClose={() => setAddingAlert(false)}
+        />
+      )}
+
       {draft !== null && (
         <div className="mt-3">
           <label className="mb-1 block font-semibold" htmlFor={`note-${entry.id}`}>Your note</label>
@@ -97,8 +118,12 @@ export default function StockCard({ entry, onRemove, onSaveNote }: StockCardProp
 
       {error && <p role="alert" className="mt-3 font-medium text-red-700">{error}</p>}
 
-      {draft === null && (
+      {draft === null && !addingAlert && (
         <div className="mt-4 flex flex-wrap gap-3">
+          <button className="btn-primary" onClick={() => setAddingAlert(true)} disabled={busy || alerts.status !== "ready"}>
+            <Bell className="h-5 w-5" aria-hidden="true" />
+            Email me when…
+          </button>
           <button className="btn" onClick={() => setDraft(entry.notes ?? "")} disabled={busy}>
             <StickyNote className="h-5 w-5" aria-hidden="true" />
             {entry.notes ? "Edit note" : "Add note"}

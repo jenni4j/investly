@@ -96,10 +96,10 @@ Never push to `main` or merge; Jenni approves. If a PR is waiting, branch the ne
 - [x] At least 25 realistic phrasings, including both of Mom's examples, misspellings and unsupported requests, in a script run on demand (uses API credit, so not in CI)
 
 ### PR 4: Alert screen
-- [ ] **Email me when…** panel: text box, clickable examples, preview, confirm or change
-- [ ] Alerts listed under each stock in plain English: **Watching** or **Sent on Dec 24**, with **Turn back on** and **Delete**
-- [ ] Shows the address emails go to, and "Last checked …"
-- [ ] Removing a stock with alerts warns that they go too
+- [x] **Email me when…** panel: text box, clickable examples, preview, confirm or change
+- [x] Alerts listed under each stock in plain English: **Watching** or **Sent on Dec 24**, with **Turn back on** and **Delete**
+- [x] Shows the address emails go to, and "Last checked …"
+- [x] Removing a stock with alerts warns that they go too
 
 ### PR 5: Daily check and email
 - [ ] `GET /api/cron/check-alerts`, rejected without `CRON_SECRET`; scheduled in `server/vercel.json` as `0 22 * * 1-5` UTC (after the US close all year; free plan runs it within that hour)

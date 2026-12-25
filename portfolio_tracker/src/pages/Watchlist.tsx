@@ -1,7 +1,9 @@
 import { useState } from "react";
 import StockSearch from "../components/StockSearch";
 import StockCard from "../components/StockCard";
+import { useAlerts } from "../hooks/useAlerts";
 import { useWatchlist, type WatchlistEntry } from "../hooks/useWatchlist";
+import { formatDateTime } from "../lib/utils";
 
 type Sort = "newest" | "name" | "gain" | "drop";
 
@@ -19,6 +21,7 @@ const SORTS: Record<Sort, { label: string; compare: (a: WatchlistEntry, b: Watch
 
 export default function Watchlist() {
   const { entries, status, pricesFailed, retry, add, remove, saveNote } = useWatchlist();
+  const alerts = useAlerts();
   const [sort, setSort] = useState<Sort>("newest");
   const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
 
@@ -65,6 +68,20 @@ export default function Watchlist() {
             </div>
           )}
 
+          {alerts.status === "error" && entries.length > 0 && (
+            <div role="alert" className="mb-6 flex flex-wrap items-center gap-4 rounded-xl border border-amber-400 bg-amber-50 p-5">
+              <p>We can't show your email alerts right now.</p>
+              <button onClick={alerts.retry} className="btn">Try again</button>
+            </div>
+          )}
+
+          {alerts.alerts.length > 0 && (
+            <p className="mb-4 text-gray-700">
+              Alerts go to <strong>{alerts.email}</strong>. We check prices each weekday after the market closes.
+              {alerts.lastCheckedAt && <> Last checked {formatDateTime(alerts.lastCheckedAt)}.</>}
+            </p>
+          )}
+
           {entries.length === 0 && (
             <p className="py-8 text-center text-lg">Your watchlist is empty. Search for a company above to add your first stock.</p>
           )}
@@ -83,6 +100,7 @@ export default function Watchlist() {
               <StockCard
                 key={entry.id}
                 entry={entry}
+                alerts={alerts}
                 onRemove={() => remove(entry.id)}
                 onSaveNote={(text) => saveNote(entry.id, text)}
               />
