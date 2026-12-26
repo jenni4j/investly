@@ -1,5 +1,6 @@
 import { NavLink } from "react-router-dom";
 import { useAuth } from "../context/useAuth";
+import Logo from "./Logo";
 import { FEATURES } from "../config/features";
 
 const TABS = [
@@ -16,7 +17,7 @@ export default function Navbar() {
   return (
     <nav className="border-b border-line bg-white">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-2 px-4 sm:px-6">
-        <span className="mr-4 hidden text-xl font-semibold tracking-tight sm:block">Investly</span>
+        <span className="mr-4 hidden sm:block"><Logo /></span>
         {TABS.map((tab) => (
           <NavLink
             key={tab.path}
