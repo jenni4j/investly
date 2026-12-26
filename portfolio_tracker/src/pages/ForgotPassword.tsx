@@ -40,7 +40,7 @@ export default function ForgotPassword() {
         {error && <p role="alert" className="text-down">{error}</p>}
         <button className="btn-primary w-full">Send me a link</button>
       </form>
-      <p className="mt-6 text-center"><Link to="/login" className="link">Back to sign in</Link></p>
+      <p className="mt-5"><Link to="/login" className="link">Back to sign in</Link></p>
     </AuthLayout>
   );
 }
