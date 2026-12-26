@@ -1,57 +1,40 @@
 import { useState } from "react";
-import { ChevronDown, ChevronUp } from "lucide-react";
+import { useSearchParams } from "react-router-dom";
+import StockDetail from "../components/StockDetail";
+import StockList from "../components/StockList";
 import StockSearch from "../components/StockSearch";
-import StockRow from "../components/StockRow";
 import { useAlerts } from "../hooks/useAlerts";
-import { useWatchlist, type WatchlistEntry } from "../hooks/useWatchlist";
+import { useIsWide } from "../hooks/useIsWide";
+import { useWatchlist } from "../hooks/useWatchlist";
+import { sortEntries, type Sort, type SortKey } from "../lib/sortWatchlist";
 import { formatDateTime } from "../lib/utils";
-
-type SortKey = "ticker" | "name" | "price" | "today" | "added" | "change";
-interface Sort { key: SortKey; descending: boolean }
-
-const SORT_VALUES: Record<SortKey, (e: WatchlistEntry) => string | number | null> = {
-  ticker: (e) => e.ticker,
-  name: (e) => (e.name || e.ticker).toLowerCase(),
-  price: (e) => e.quote?.lastPrice ?? null,
-  today: (e) => e.quote?.regularMarketChangePercent ?? null,
-  added: (e) => e.date_added,
-  change: (e) => e.changePct,
-};
-
-function sortEntries(entries: WatchlistEntry[], { key, descending }: Sort) {
-  const valueOf = SORT_VALUES[key];
-  return [...entries].sort((a, b) => {
-    const [x, y] = [valueOf(a), valueOf(b)];
-    if (x === null || y === null) return Number(x === null) - Number(y === null); // unknown values go last
-    const order = typeof x === "string" ? x.localeCompare(String(y)) : x - Number(y);
-    return descending ? -order : order;
-  });
-}
-
-interface SortHeaderProps { label: string; column: SortKey; sort: Sort; onSort: (key: SortKey) => void; className?: string; left?: boolean }
-
-function SortHeader({ label, column, sort, onSort, className = "", left = false }: SortHeaderProps) {
-  const active = sort.key === column;
-  const Icon = active && !sort.descending ? ChevronUp : ChevronDown;
-  return (
-    <th scope="col" aria-sort={active ? (sort.descending ? "descending" : "ascending") : "none"} className={`py-1.5 font-medium ${left ? "text-left" : "text-right"} ${className}`}>
-      <button onClick={() => onSort(column)} className={`inline-flex min-h-11 items-center gap-1 whitespace-nowrap hover:text-ink ${active ? "text-ink" : ""}`}>
-        {label}
-        <Icon className={`h-4 w-4 ${active ? "" : "opacity-40"}`} aria-hidden="true" />
-      </button>
-    </th>
-  );
-}
 
 export default function Watchlist() {
   const { entries, status, pricesFailed, retry, add, remove, saveNote } = useWatchlist();
   const alerts = useAlerts();
   const [sort, setSort] = useState<Sort>({ key: "change", descending: true });
+  const [params, setParams] = useSearchParams();
+  const [defaultId, setDefaultId] = useState<number | null>(null);
+  const wide = useIsWide();
   const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
 
-  // Symbols and names start A to Z; numbers and dates start with the biggest or newest.
+  const sorted = sortEntries(entries, sort);
+  // The open stock is in the address, so refreshing and the Back button work. Newly added stocks are opened by ticker.
+  const open = params.get("stock");
+  const chosen = entries.find((e) => String(e.id) === open) ?? entries.find((e) => e.ticker === open);
+  // With room for both, a stock is always shown. It stays put when the list is sorted.
+  if (sorted.length && !entries.some((e) => e.id === defaultId)) setDefaultId(sorted[0].id);
+  const shown = chosen ?? (wide ? entries.find((e) => e.id === defaultId) : undefined);
+  const showList = wide || !chosen;
+
+  const show = (stock: string) => {
+    setParams({ stock }, { replace: Boolean(chosen) });
+    window.scrollTo(0, 0);
+  };
+
+  // Symbols start A to Z; numbers start with the biggest.
   const changeSort = (key: SortKey) =>
-    setSort((prev) => ({ key, descending: prev.key === key ? !prev.descending : key !== "name" && key !== "ticker" }));
+    setSort((prev) => ({ key, descending: prev.key === key ? !prev.descending : key !== "ticker" }));
 
   const addStock = async (stock: { symbol: string; name: string }) => {
     setMessage({ text: `Adding ${stock.name}…`, ok: true });
@@ -60,23 +43,16 @@ export default function Watchlist() {
       if (result === "added") setMessage({ text: `${stock.name} was added to your watchlist.`, ok: true });
       else if (result === "duplicate") setMessage({ text: `${stock.name} is already on your watchlist.`, ok: true });
       else setMessage({ text: `We couldn't find a price for ${stock.name}, so it wasn't added.`, ok: false });
+      if (result !== "no-price") show(stock.symbol);
     } catch (err) {
       console.error(err);
       setMessage({ text: `We couldn't add ${stock.name}. Please try again.`, ok: false });
     }
   };
 
-  const header = { sort, onSort: changeSort };
-
   return (
-    <main className="mx-auto max-w-7xl px-4 pt-10 pb-32 sm:px-6">
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
-        <h1 className="text-2xl font-semibold tracking-tight">Watchlist</h1>
-        {status === "ready" && (
-          <div className="w-full sm:w-96"><StockSearch onSelect={(stock) => void addStock(stock)} /></div>
-        )}
-      </div>
-
+    <main className="mx-auto max-w-7xl px-4 pt-6 pb-20 sm:px-6">
+      <h1 className="sr-only">Watchlist</h1>
       <p role="status" className={message ? `mb-4 ${message.ok ? "" : "text-down"}` : ""}>{message?.text}</p>
 
       {status === "loading" && <p className="py-16 text-center text-muted">Loading your watchlist…</p>}
@@ -102,43 +78,52 @@ export default function Watchlist() {
         </div>
       )}
 
-      {status === "ready" && entries.length === 0 && (
-        <div className="card px-6 py-16 text-center">
-          <p className="text-xl font-semibold">Your watchlist is empty</p>
-          <p className="mt-1 text-muted">Search for a company above to add your first stock.</p>
-        </div>
-      )}
+      {status === "ready" && (
+        <div className="lg:grid lg:grid-cols-[21rem_minmax(0,1fr)] lg:gap-14">
+          {showList && (
+            <div className="lg:sticky lg:top-6 lg:flex lg:max-h-[calc(100dvh-3rem)] lg:flex-col lg:self-start">
+              <div className="mb-3"><StockSearch onSelect={(stock) => void addStock(stock)} /></div>
+              {entries.length > 0 && (
+                <div className="lg:min-h-0 lg:overflow-y-auto">
+                  <StockList
+                    entries={sorted}
+                    sort={sort}
+                    onSort={changeSort}
+                    selectedId={shown?.id}
+                    onSelect={(entry) => { setMessage(null); show(String(entry.id)); }}
+                    watchedIds={new Set(alerts.alerts.filter((a) => a.status === "active").map((a) => a.watchlistId))}
+                  />
+                </div>
+              )}
+            </div>
+          )}
 
-      {status === "ready" && entries.length > 0 && (
-        <div className="card pb-1.5 [&_th:first-child]:rounded-tl-lg [&_th:last-child]:rounded-tr-lg">
-        <table className="w-full">
-          <thead className="bg-head text-muted">
-            <tr>
-              <SortHeader {...header} label="Ticker" column="ticker" left className="pl-2 sm:pl-5" />
-              <SortHeader {...header} label="Company" column="name" left className="pl-2 sm:pl-3" />
-              <th scope="col" className="hidden px-3 py-1.5 text-left font-medium whitespace-nowrap xl:table-cell">Last 30 days</th>
-              <SortHeader {...header} label="Price" column="price" className="pr-2 sm:pr-3" />
-              <SortHeader {...header} label="Today" column="today" className="hidden px-3 lg:table-cell" />
-              <SortHeader {...header} label="Added at" column="added" className="hidden px-3 xl:table-cell" />
-              <SortHeader {...header} label="Since added" column="change" className="hidden px-3 lg:table-cell" />
-              <th scope="col" className="hidden lg:table-cell"><span className="sr-only">Actions</span></th>
-            </tr>
-          </thead>
-          {sortEntries(entries, sort).map((entry) => (
-            <StockRow
-              key={entry.id}
-              entry={entry}
-              alerts={alerts}
-              onRemove={() => remove(entry.id)}
-              onSaveNote={(text) => saveNote(entry.id, text)}
-            />
-          ))}
-        </table>
+          {shown && (
+            <div>
+              {!wide && (
+                <button className="mb-3 inline-flex min-h-11 items-center font-medium text-muted hover:text-ink" onClick={() => { setMessage(null); setParams({}); }}>← All my stocks</button>
+              )}
+              <StockDetail
+                key={shown.id}
+                entry={shown}
+                alerts={alerts}
+                onRemove={() => remove(shown.id)}
+                onSaveNote={(text) => saveNote(shown.id, text)}
+              />
+            </div>
+          )}
+
+          {entries.length === 0 && (
+            <div className="py-16 text-center">
+              <p className="text-xl font-semibold">Your watchlist is empty</p>
+              <p className="mt-1 text-muted">Search for a company to add your first stock.</p>
+            </div>
+          )}
         </div>
       )}
 
       {status === "ready" && alerts.alerts.length > 0 && (
-        <p className="mt-6 px-2 text-muted">
+        <p className="mt-10 border-t border-line pt-5 text-muted">
           Alerts go to <strong className="font-semibold text-ink">{alerts.email}</strong>. We check prices each weekday after the market closes.
           {alerts.lastCheckedAt && <> Last checked {formatDateTime(alerts.lastCheckedAt)}.</>}
         </p>

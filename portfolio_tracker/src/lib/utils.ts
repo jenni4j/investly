@@ -56,3 +56,9 @@ export function formatDate(isoDate: string): string {
 export function formatDateTime(timestamp: string): string {
   return new Date(timestamp).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 }
+
+/** For chart labels: "Nov 27", or "Nov 2026" when long. Times such as "9:30 AM" are left as they are. */
+export function formatChartDate(value: string, long = false): string {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+  return new Date(`${value}T12:00:00`).toLocaleDateString("en-US", long ? { month: "short", year: "numeric" } : { month: "short", day: "numeric" });
+}

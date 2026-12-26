@@ -7,6 +7,7 @@ import { cronHandler } from "./alerts/cron.js";
 import { alertRoutes } from "./alerts/routes.js";
 import { getUser, makeSupabaseClient, requireUser } from "./auth.js";
 import { PORTFOLIOS_ENABLED } from "./features.js";
+import { lastSession } from "./session.js";
 import { percentChange, validPrice } from "./prices.js";
 
 const app = express();
@@ -125,9 +126,10 @@ app.get("/api/history", async (req, res) => {
 
     switch (period) {
       case "1d":
-        period1.setDate(now.getDate() - 1);
+        // Look back far enough to find a trading day after a weekend or holiday; lastSession picks it out.
+        period1.setDate(now.getDate() - 7);
         interval = "5m";
-        dateFormatter = (d) => d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+        dateFormatter = (d) => d.toISOString();
         break;
       case "6m":
         period1.setMonth(now.getMonth() - 6);
@@ -150,9 +152,12 @@ app.get("/api/history", async (req, res) => {
         dateFormatter = (d) => d.toISOString().slice(0, 10);
     }
 
-    const result = await yf.chart(ticker, { interval, period1, period2: now });
-    const data = result.quotes
-      .filter((q) => q.close != null)
+    const result = await yf.chart(ticker, { interval, period1, period2: now, includePrePost: false });
+    const quotes = result.quotes.filter((q) => q.close != null);
+    if (period === "1d") {
+      return res.json(lastSession(quotes, result.meta.exchangeTimezoneName).map(({ time, close }) => ({ date: time, close })));
+    }
+    const data = quotes
       .map((q) => ({
         date: dateFormatter(q.date),
         close: q.close as number,

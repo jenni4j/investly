@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { AuthProvider } from "./context/AuthContext";
 import { useAuth } from "./context/useAuth";
@@ -21,11 +22,12 @@ const AUTH_PATHS = ["/login", "/register", "/forgot-password", "/reset-password"
 function AppContent() {
   const { user } = useAuth();
   const { pathname } = useLocation();
+  const [benjiOpen, setBenjiOpen] = useState(false);
   const showChrome = user && !AUTH_PATHS.includes(pathname);
 
   return (
     <>
-      {showChrome && <Navbar />}
+      {showChrome && <Navbar onAskBenji={() => setBenjiOpen((open) => !open)} />}
       <Routes>
         <Route path="/register" element={<Register />} />
         <Route path="/login" element={<Login />} />
@@ -42,7 +44,7 @@ function AppContent() {
         {/* Hidden and unknown pages lead to the watchlist. */}
         <Route path="*" element={<Navigate to="/watchlist" replace />} />
       </Routes>
-      {showChrome && <AgentPanel />}
+      {showChrome && <AgentPanel open={benjiOpen} onClose={() => setBenjiOpen(false)} />}
     </>
   );
 }
