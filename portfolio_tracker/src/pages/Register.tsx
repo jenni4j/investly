@@ -42,7 +42,7 @@ export default function Register() {
         {error && <p role="alert" className="text-down">{error}</p>}
         <button className="btn-primary w-full" disabled={busy}>{busy ? "Creating…" : "Create account"}</button>
       </form>
-      <p className="mt-6 text-center"><Link to="/login" className="link">I already have an account</Link></p>
+      <p className="mt-5"><Link to="/login" className="link">I already have an account</Link></p>
     </AuthLayout>
   );
 }

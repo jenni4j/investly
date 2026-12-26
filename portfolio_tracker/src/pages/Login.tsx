@@ -23,14 +23,14 @@ export default function Login() {
   if (user) return <Navigate to="/watchlist" replace />;
 
   return (
-    <AuthLayout title="Welcome back" subtitle="Sign in to see your watchlist.">
+    <AuthLayout title="Sign in">
       <form className="space-y-4" onSubmit={handleLogin}>
         <TextField label="Email" type="email" autoComplete="email" value={email} onChange={setEmail} />
         <TextField label="Password" type="password" autoComplete="current-password" value={password} onChange={setPassword} />
         {error && <p role="alert" className="text-down">{error}</p>}
         <button className="btn-primary w-full" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button>
       </form>
-      <div className="mt-6 flex flex-col items-center gap-3">
+      <div className="mt-5 flex flex-wrap justify-between gap-x-6 gap-y-3">
         <Link to="/forgot-password" className="link">Forgot your password?</Link>
         <Link to="/register" className="link">Create an account</Link>
       </div>
