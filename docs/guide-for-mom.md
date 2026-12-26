@@ -1,16 +1,16 @@
 # Your stock watchlist
 
-Go to **investly.dev** and sign in. You'll see the stocks you're watching.
+Go to **investly.dev** and sign in. Your stocks are listed on the left. Click one to see its price chart, what the company does and its latest news. On a phone, tap a stock to open it and **← All my stocks** to go back.
 
 ## Add a stock
 Type the company's name in the search box at the top, such as *Apple*, and click it in the list.
 
 ## Get an email about a stock
-1. Click the **Email me when…** button beside the stock.
+1. Click the stock, then the **Email me when…** button.
 2. Write what you want in your own words, then click **Next**.
 3. The app tells you what it understood. If that's right, click **Yes, set this alert**. If not, click **Change it**.
 
-The button turns blue and says **1 alert**. Click it to see, delete or add alerts for that stock.
+The button now says **1 alert**, and the stock gets a small blue bell in the list. Click the button to see, delete or add alerts for that stock.
 
 You can write things like:
 
@@ -29,9 +29,10 @@ You can write things like:
 - No email? Look in your spam or junk folder, and mark the message as "not spam".
 
 ## Other buttons
-- **The column headings**, such as *Price* or *Today*, sort the list.
-- **The ticker (like *AAPL*) or the company's name** opens its price chart.
-- **Last 30 days** shows how the price has moved over the past month: green if it's up, red if it's down.
+- **Stock**, **Price** and **Since added**, above the list, sort it. Click again to reverse the order.
+- **The percentage in the list** is how much the price has changed since you added the stock.
+- **The percentage above the chart** is the change over the past 30 days.
+- **Charts**, at the top, shows a stock's price over a day, a month, six months, a year or five years.
 - **The little page** saves a note to yourself. It turns blue when there's a note. Point at it to read the note, or click it to change it.
 - **The bin** takes the stock off your list, along with its alerts.
-- **Ask Benji** answers simple questions about a stock. Benji can make mistakes, so don't rely on it for big decisions.
+- **Ask Benji**, at the top, answers simple questions about a stock. Benji can make mistakes, so don't rely on it for big decisions.

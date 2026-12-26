@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { MessageSquare, X, SendHorizonal } from "lucide-react";
+import { X, SendHorizonal } from "lucide-react";
 import { supabase } from "../lib/supabaseClient";
 import { BASE_URL } from "../lib/api";
 
@@ -8,8 +8,8 @@ interface Message {
   content: string;
 }
 
-export default function AgentPanel() {
-  const [open, setOpen] = useState(false);
+/** Opened from the menu bar. Stays mounted while closed, so the conversation is kept. */
+export default function AgentPanel({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
@@ -56,7 +56,7 @@ export default function AgentPanel() {
   };
 
   return (
-    <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end gap-3">
+    <div className="fixed right-6 bottom-6 z-50" onKeyDown={(e) => { if (e.key === "Escape") onClose(); }}>
 
       {/* Chat panel */}
       {open && (
@@ -65,7 +65,7 @@ export default function AgentPanel() {
           {/* Header */}
           <div className="flex items-center justify-between px-4 py-3 border-b border-line">
             <span className="text-lg font-bold">Benji, your assistant</span>
-            <button onClick={() => setOpen(false)} aria-label="Close" className="flex h-11 w-11 items-center justify-center rounded-lg text-muted hover:bg-wash">
+            <button onClick={onClose} aria-label="Close" className="flex h-11 w-11 items-center justify-center rounded-lg text-muted hover:bg-wash">
               <X className="w-6 h-6" />
             </button>
           </div>
@@ -128,16 +128,6 @@ export default function AgentPanel() {
           </div>
         </div>
       )}
-
-      {/* Toggle button */}
-      <button
-        onClick={() => setOpen(!open)}
-        className="flex min-h-14 items-center gap-2 rounded-md bg-button px-5 font-semibold text-white shadow-lg transition-colors hover:bg-gray-700"
-      >
-        {open ? <X className="w-5 h-5" aria-hidden="true" /> : <MessageSquare className="w-5 h-5" aria-hidden="true" />}
-        {open ? "Close" : "Ask Benji"}
-      </button>
-
     </div>
   );
 }

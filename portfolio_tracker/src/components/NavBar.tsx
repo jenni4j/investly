@@ -11,12 +11,12 @@ const TABS = [
   { label: "Charts", path: "/charts", show: FEATURES.charts },
 ].filter((tab) => tab.show);
 
-export default function Navbar() {
+export default function Navbar({ onAskBenji }: { onAskBenji: () => void }) {
   const { logout } = useAuth();
 
   return (
     <nav className="border-b border-line bg-white">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-2 px-4 sm:px-6">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center px-2 sm:gap-x-2 sm:px-6">
         <span className="mr-4 hidden sm:block"><Logo /></span>
         {TABS.map((tab) => (
           <NavLink
@@ -24,13 +24,16 @@ export default function Navbar() {
             to={tab.path}
             end={tab.path === "/"}
             className={({ isActive }) =>
-              `border-b-2 px-4 py-4 font-medium transition-colors hover:bg-accent-soft hover:text-ink ${isActive ? "border-button text-ink" : "border-transparent text-muted"}`
+              `border-b-2 px-2.5 py-4 sm:px-4 font-medium transition-colors hover:bg-accent-soft hover:text-ink ${isActive ? "border-button text-ink" : "border-transparent text-muted"}`
             }
           >
             {tab.label}
           </NavLink>
         ))}
-        <button onClick={() => void logout()} className="ml-auto py-4 px-4 font-medium text-down transition-colors hover:bg-down-soft">
+        <button onClick={onAskBenji} className="ml-auto px-2.5 py-4 font-medium text-muted transition-colors hover:bg-accent-soft hover:text-ink sm:px-4">
+          Ask Benji
+        </button>
+        <button onClick={() => void logout()} className="px-2.5 py-4 font-medium text-muted transition-colors hover:bg-down-soft hover:text-down sm:px-4">
           Log out
         </button>
       </div>
