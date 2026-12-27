@@ -16,7 +16,7 @@ import { FEATURES } from "../config/features";
 import { BASE_URL } from "../lib/api";
 import { fetchQuotes, type Quote } from "../lib/quotes";
 import { addToWatchlist, type AddResult } from "../lib/watchlist";
-import { formatPrice, timeAgo, type NewsItem } from "../lib/utils";
+import { formatDate, formatPrice, percentChange, timeAgo, type NewsItem } from "../lib/utils";
 
 type Period = "1d" | "1m" | "6m" | "1y" | "5y";
 
@@ -45,13 +45,27 @@ interface Metrics {
   debtToEquity: number | null;
 }
 
-const PERIODS: { label: string; value: Period }[] = [
-  { label: "1 day", value: "1d" },
-  { label: "1 month", value: "1m" },
-  { label: "6 months", value: "6m" },
-  { label: "1 year", value: "1y" },
-  { label: "5 years", value: "5y" },
+const PERIODS: { label: string; value: Period; days: number; words: string }[] = [
+  { label: "1 day", value: "1d", days: 1, words: "in the last trading day" },
+  { label: "1 month", value: "1m", days: 30, words: "in the past month" },
+  { label: "6 months", value: "6m", days: 182, words: "in the past 6 months" },
+  { label: "1 year", value: "1y", days: 365, words: "in the past year" },
+  { label: "5 years", value: "5y", days: 1826, words: "in the past 5 years" },
 ];
+
+/** The change over the chosen period, and how to say it. */
+function describeChange(period: Period, history: DataPoint[], quote: Quote | null) {
+  const { days, words } = PERIODS.find((p) => p.value === period)!;
+  // A day's change is measured from the previous close, which isn't on the day's own chart.
+  if (period === "1d") {
+    const change = quote?.regularMarketChangePercent ?? null;
+    return { percent: change === null ? null : change * 100, words };
+  }
+  const percent = percentChange(history[0]?.close, quote?.lastPrice ?? history.at(-1)?.close);
+  // A newer company may not have been trading for the whole period.
+  const missingDays = history.length ? days - (Date.now() - Date.parse(history[0].date)) / 86_400_000 : 0;
+  return { percent, words: missingDays > 45 ? `since ${formatDate(history[0].date)}` : words };
+}
 
 function fmtLarge(n: number | null): string {
   if (n == null) return "—";
@@ -123,7 +137,8 @@ export default function Charts() {
   const quote = quoteState?.key === symbol ? quoteState?.quote ?? null : null;
   const name = stockName ?? quote?.name ?? symbol ?? "";
   const currency = quote?.currency ?? "USD";
-  const today = quote?.regularMarketChangePercent ?? null;
+  const quoteLoading = quoteState?.key !== symbol;
+  const change = describeChange(period, chartData, quote);
   const addResult = addState?.key === symbol ? addState?.result : undefined;
 
   const handleAdd = async () => {
@@ -177,7 +192,7 @@ export default function Charts() {
   const minClose = chartData.length ? Math.min(...chartData.map((d) => d.close)) : 0;
   const maxClose = chartData.length ? Math.max(...chartData.map((d) => d.close)) : 0;
   const padding = (maxClose - minClose) * 0.1 || 1;
-  const isUp = chartData.length >= 2 && chartData[chartData.length - 1].close >= chartData[0].close;
+  const isUp = (change.percent ?? 0) >= 0; // so the line always matches the percentage above it
   const lineColour = isUp ? "var(--color-up)" : "var(--color-down)";
 
   const metricRows: { label: string; value: string }[][] = metrics
@@ -232,7 +247,7 @@ export default function Charts() {
             {name !== symbol && <span>{name}</span>}
           </h1>
           {quote?.lastPrice && <p className="mt-4 text-3xl font-semibold tabular-nums">{formatPrice(quote.lastPrice, currency)}</p>}
-          {quote && <p><PriceChange percent={today === null ? null : today * 100} suffix="today" /></p>}
+          <p>{loading || quoteLoading ? "\u00a0" : <PriceChange percent={change.percent} suffix={change.words} />}</p>
         </div>
         <div className="flex flex-col items-start gap-1">
           <button onClick={() => void handleAdd()} disabled={addResult === "adding"} className="btn-primary">Add to my watchlist</button>
