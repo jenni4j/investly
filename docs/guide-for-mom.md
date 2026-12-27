@@ -30,7 +30,7 @@ You can write things like:
 
 ## Other buttons
 - **The column headings**, such as *Stock* or *Since added*, sort the list.
-- **The ticker (like *AAPL*) or the company's name** opens its price chart.
+- **The ticker (like *AAPL*) or the company's name** opens its price chart. Pick a day, a month, six months, a year or five years, and the percentage under the price shows the change over that time.
 - **Price today** shows the latest price, with today's change underneath.
 - **Last 30 days** shows how the price has moved over the past month: green if it's up, red if it's down.
 - **The little page** saves a note to yourself. It turns blue when there's a note. Point at it to read the note, or click it to change it.
