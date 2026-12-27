@@ -6,11 +6,11 @@ Go to **investly.dev** and sign in. You'll see the stocks you're watching.
 Type the company's name in the search box at the top, such as *Apple*, and click it in the list.
 
 ## Get an email about a stock
-1. Click the **Email me when…** button beside the stock.
+1. Click the **bell** beside the stock.
 2. Write what you want in your own words, then click **Next**.
 3. The app tells you what it understood. If that's right, click **Yes, set this alert**. If not, click **Change it**.
 
-The button turns blue and says **1 alert**. Click it to see, delete or add alerts for that stock.
+The bell turns blue. Click it to see, delete or add alerts for that stock.
 
 You can write things like:
 
@@ -23,14 +23,15 @@ You can write things like:
 
 ## Good to know
 - The app checks once each weekday, after the stock market closes. It can't tell you about something in the middle of the day.
-- You get **one email** for each alert. It then says **Sent**. To use it again, click the stock's **1 alert** button, then **Turn back on**.
+- You get **one email** for each alert. It then says **Sent**. To use it again, click the stock's **bell**, then **Turn back on**.
 - If something is already true when you set the alert, you'll hear about it the *next* time it happens.
 - It only watches prices. It can't watch the news, and it never buys or sells anything.
 - No email? Look in your spam or junk folder, and mark the message as "not spam".
 
 ## Other buttons
-- **The column headings**, such as *Price* or *Today*, sort the list.
+- **The column headings**, such as *Stock* or *Since added*, sort the list.
 - **The ticker (like *AAPL*) or the company's name** opens its price chart.
+- **Price today** shows the latest price, with today's change underneath.
 - **Last 30 days** shows how the price has moved over the past month: green if it's up, red if it's down.
 - **The little page** saves a note to yourself. It turns blue when there's a note. Point at it to read the note, or click it to change it.
 - **The bin** takes the stock off your list, along with its alerts.

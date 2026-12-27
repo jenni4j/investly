@@ -6,14 +6,12 @@ import { useAlerts } from "../hooks/useAlerts";
 import { useWatchlist, type WatchlistEntry } from "../hooks/useWatchlist";
 import { formatDateTime } from "../lib/utils";
 
-type SortKey = "ticker" | "name" | "price" | "today" | "added" | "change";
+type SortKey = "ticker" | "price" | "added" | "change";
 interface Sort { key: SortKey; descending: boolean }
 
 const SORT_VALUES: Record<SortKey, (e: WatchlistEntry) => string | number | null> = {
   ticker: (e) => e.ticker,
-  name: (e) => (e.name || e.ticker).toLowerCase(),
   price: (e) => e.quote?.lastPrice ?? null,
-  today: (e) => e.quote?.regularMarketChangePercent ?? null,
   added: (e) => e.date_added,
   change: (e) => e.changePct,
 };
@@ -49,9 +47,9 @@ export default function Watchlist() {
   const [sort, setSort] = useState<Sort>({ key: "change", descending: true });
   const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
 
-  // Symbols and names start A to Z; numbers and dates start with the biggest or newest.
+  // Symbols start A to Z; numbers and dates start with the biggest or newest.
   const changeSort = (key: SortKey) =>
-    setSort((prev) => ({ key, descending: prev.key === key ? !prev.descending : key !== "name" && key !== "ticker" }));
+    setSort((prev) => ({ key, descending: prev.key === key ? !prev.descending : key !== "ticker" }));
 
   const addStock = async (stock: { symbol: string; name: string }) => {
     setMessage({ text: `Adding ${stock.name}…`, ok: true });
@@ -114,12 +112,10 @@ export default function Watchlist() {
         <table className="w-full">
           <thead className="bg-head text-muted">
             <tr>
-              <SortHeader {...header} label="Ticker" column="ticker" left className="pl-2 sm:pl-5" />
-              <SortHeader {...header} label="Company" column="name" left className="pl-2 sm:pl-3" />
-              <th scope="col" className="hidden px-3 py-1.5 text-left font-medium whitespace-nowrap xl:table-cell">Last 30 days</th>
-              <SortHeader {...header} label="Price" column="price" className="pr-2 sm:pr-3" />
-              <SortHeader {...header} label="Today" column="today" className="hidden px-3 lg:table-cell" />
-              <SortHeader {...header} label="Added at" column="added" className="hidden px-3 xl:table-cell" />
+              <SortHeader {...header} label="Stock" column="ticker" left className="pl-2 sm:pl-5" />
+              <th scope="col" className="hidden px-3 py-1.5 text-left font-medium whitespace-nowrap lg:table-cell">Last 30 days</th>
+              <SortHeader {...header} label="Price today" column="price" className="pr-2 sm:pr-3" />
+              <SortHeader {...header} label="Added at" column="added" className="hidden px-3 lg:table-cell" />
               <SortHeader {...header} label="Since added" column="change" className="hidden px-3 lg:table-cell" />
               <th scope="col" className="hidden lg:table-cell"><span className="sr-only">Actions</span></th>
             </tr>
