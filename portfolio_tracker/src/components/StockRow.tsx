@@ -64,14 +64,14 @@ export default function StockRow({ entry, alerts, onRemove, onSaveNote }: StockR
   const actions = (
     <div className="flex items-center lg:justify-end">
       <button
-        className={stockAlerts.length ? "btn border border-accent bg-accent px-4 text-white hover:bg-blue-900" : "btn border border-muted/40 bg-white px-4 hover:bg-accent-soft"}
+        className="btn-icon"
         onClick={() => toggle("alerts")}
         disabled={alerts.status !== "ready"}
         aria-expanded={panel === "alerts"}
         aria-label={stockAlerts.length ? `${alertCount} for ${name}` : `Email me when… for ${name}`}
+        title={stockAlerts.length ? alertCount : "Email me when…"}
       >
-        <Bell className="h-5 w-5" aria-hidden="true" />
-        {stockAlerts.length ? alertCount : "Email me when…"}
+        <Bell className={`h-5 w-5 ${stockAlerts.length ? "fill-accent/35 text-accent" : ""}`} aria-hidden="true" />
       </button>
       <div className="group/note relative">
         <button
@@ -104,29 +104,28 @@ export default function StockRow({ entry, alerts, onRemove, onSaveNote }: StockR
     <tbody aria-label={name} className="group border-t border-line">
       <tr>
         <td className={`${shade} py-3 pl-2 sm:pl-5`}>
-          <Link {...chart} className="inline-block hover:text-accent"><TickerTag ticker={entry.ticker} /></Link>
+          <Link {...chart} className="inline-block hover:text-accent">
+            <TickerTag ticker={entry.ticker} />
+            <span className="block text-muted">{name}</span>
+          </Link>
         </td>
-        <td className={`${shade} px-2 py-3 sm:px-3`}>
-          <Link {...chart} className="font-medium hover:text-accent">{name}</Link>
-        </td>
-        <td className={`${shade} hidden px-3 py-3 xl:table-cell`}><Sparkline values={quote?.recentCloses ?? []} /></td>
+        <td className={`${shade} hidden px-3 py-3 lg:table-cell`}><Sparkline values={quote?.recentCloses ?? []} /></td>
         <td className={`${shade} py-3 pr-2 text-right sm:pr-3 tabular-nums`}>
           <span className="font-semibold">{formatPrice(quote?.lastPrice, quote?.currency)}</span>
-          <div className="lg:hidden"><PriceChange percent={todayPercent} /></div>
+          <div><PriceChange percent={todayPercent} /></div>
         </td>
-        <td className={`${shade} hidden px-3 text-right lg:table-cell`}><PriceChange percent={todayPercent} /></td>
-        <td className={`${shade} hidden px-3 text-right tabular-nums xl:table-cell`}>
+        <td className={`${shade} hidden px-3 text-right tabular-nums lg:table-cell`}>
           {entryPrice}
-          <p className="whitespace-nowrap text-muted">{formatDate(entry.date_added)}</p>
+          <p className="text-sm whitespace-nowrap text-muted">{formatDate(entry.date_added)}</p>
         </td>
         <td className={`${shade} hidden px-3 text-right lg:table-cell`}><PriceChange percent={entry.changePct} /></td>
         <td className={`${shade} hidden pr-3 lg:table-cell`}>{actions}</td>
       </tr>
 
       <tr className="lg:hidden">
-        <td colSpan={3} className={`${shade} px-2 pb-3 sm:px-3`}>
+        <td colSpan={2} className={`${shade} px-2 pb-3 sm:px-3`}>
           <div className="flex flex-wrap items-center justify-between gap-y-2">
-            <span className="text-muted"><PriceChange percent={entry.changePct} /> since {formatDate(entry.date_added)}</span>
+            <span className="text-muted"><PriceChange percent={entry.changePct} /> <span className="text-sm">since {formatDate(entry.date_added)}</span></span>
             {actions}
           </div>
         </td>
@@ -134,7 +133,7 @@ export default function StockRow({ entry, alerts, onRemove, onSaveNote }: StockR
 
       {(panel || error) && (
         <tr>
-          <td colSpan={8} className="p-3 sm:px-5">
+          <td colSpan={6} className="p-3 sm:px-5">
             {error && <p role="alert" className="mb-2 text-down">{error}</p>}
             {panel === "alerts" && (
               <div className="space-y-5 rounded-lg bg-wash p-5">
